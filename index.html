@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14161b" />
+  <title>Ayam Potong JOSJIS — Jual Daging Ayam Potong Horen Segar & Resep Masakan</title>
+  <link id="siteFavicon" rel="icon" type="image/png" href="images/favicon.png" />
+  <link rel="apple-touch-icon" href="images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ==================== SLIM LIVE IHSG HARGA AYAM HOREN TICKER ==================== -->
+  <div class="ihsg-strip" role="region" aria-label="Live Harga Pasar Ayam Horen">
+    <div class="ihsg-tag">
+      <span class="live-dot"></span>
+      <span>IDX-AYAM</span>
+      <span class="mono" id="ihsgIndexBadge">LIVE</span>
+    </div>
+    <div class="ihsg-viewport">
+      <div class="ihsg-track dir-alternate" id="ihsgTrack"></div>
+    </div>
+    <div class="ihsg-ctrl" title="Arah Gerak Ticker Harga">
+      <button class="ihsg-btn active" id="tDirAlt" onclick="App.setTickerDir('alternate')" title="Bolak-Balik Kiri ↔ Kanan">⇄</button>
+      <button class="ihsg-btn" id="tDirRtl" onclick="App.setTickerDir('rtl')" title="Kanan ke Kiri">←</button>
+      <button class="ihsg-btn" id="tDirLtr" onclick="App.setTickerDir('ltr')" title="Kiri ke Kanan">→</button>
+      <button class="ihsg-btn" id="tPause" onclick="App.toggleTickerPause()" title="Jeda / Jalan"><i class="fa-solid fa-pause"></i></button>
+    </div>
+  </div>
+
+  <!-- ==================== CLEAN NAVBAR + LOGO MASCOT + JAM REAL-TIME ==================== -->
+  <nav class="navbar">
+    <div class="nav-wrap">
+      <a href="#beranda" class="brand">
+        <div class="brand-logo-wrap">
+          <img src="images/logo-josjis.png" alt="Logo Ayam Potong JOSJIS" class="brand-logo-img" />
+        </div>
+        <div class="brand-text-col">
+          <div class="brand-name" id="navStoreName">AYAM POTONG JOSJIS</div>
+          <div class="brand-sub">Ayam Potong Horen Segar • Surabaya</div>
+        </div>
+      </a>
+
+      <div class="nav-menu">
+        <a href="#beranda" class="active">Beranda</a>
+        <a href="#produk">Daging Ayam</a>
+        <a href="#resep">Resep Ayam</a>
+        <a href="#grafik-harga">Grafik Harga</a>
+        <a href="#ulasan">Ulasan</a>
+        <a href="#lokasi">Lokasi</a>
+      </div>
+
+      <div class="nav-right">
+        <div class="clock-mini" title="Jam Digital Real-Time WIB">
+          <div>
+            <div class="clock-t mono" id="clockTime">00:00:00 WIB</div>
+            <div class="clock-d" id="clockDate">Memuat...</div>
+          </div>
+          <span class="badge badge-green" id="clockStatus" style="font-size:0.62rem;">BUKA</span>
+        </div>
+
+        <button class="btn btn-ghost btn-icon" onclick="App.toggleTheme()" id="themeToggleBtn" title="Ganti Mode Gelap / Terang">
+          <i class="fa-solid fa-sun"></i>
+        </button>
+
+        <button id="navWaBtn" class="btn btn-wa btn-sm js-order-btn" onclick="App.openWhatsAppPriceList()" title="Chat WhatsApp Harga Terbaru">
+          <i class="fa-brands fa-whatsapp"></i> <span class="hide-xs">Chat WA</span>
+        </button>
+
+        <button class="btn btn-ghost btn-sm" id="adminAuthBtn" onclick="App.openAdminLoginModal()">
+          <i class="fa-solid fa-user-lock"></i> Admin
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Compact Real-Time Clock Strip for Mobile Phones -->
+  <div class="mobile-clock-strip">
+    <span class="mono" style="color:var(--accent-blue); font-weight:700;" id="mobileClockTime">00:00:00 WIB</span>
+    <span style="color:var(--text-muted);" id="mobileClockDate">Memuat tanggal...</span>
+    <span class="badge badge-green" id="mobileClockStatus" style="font-size:0.62rem; padding:2px 8px;">BUKA</span>
+  </div>
+
+  <!-- INFO HARGA SEWAKTU-WAKTU BISA BERUBAH (RAPI & ELEGAN DI ATAS TAMPILAN WEB) -->
+  <div class="price-notice-bar" role="status" aria-live="polite">
+    <div class="price-notice-inner">
+      <span class="price-notice-dot"><i class="fa-solid fa-circle-info"></i></span>
+      <span class="price-notice-text"><strong>Info Lapak:</strong> Harga sewaktu-waktu bisa berubah mengikuti harga pasar • <strong>Mohon maaf tidak menerima pengiriman</strong> (pembeli datang langsung ke lapak).</span>
+    </div>
+  </div>
+
+  <!-- BANNER TUTUP LIBUR (OTOMATIS MUNCUL JIKA ADMIN AKTIFKAN TUTUP LIBUR) -->
+  <div class="holiday-banner" id="holidayBanner">
+    <div class="holiday-inner">
+      <span class="holiday-pill"><i class="fa-solid fa-calendar-xmark"></i> TUTUP LIBUR</span>
+      <span id="holidayBannerText">Lapak sedang tutup libur hari ini. Akan buka kembali besok pagi.</span>
+    </div>
+  </div>
+
+  <!-- BANNER WEB DALAM PERBAIKAN / MAINTENANCE (OTOMATIS MUNCUL DARI PANEL ADMIN) -->
+  <div class="maintenance-banner" id="maintenanceBanner" role="alert">
+    <div class="maintenance-banner-inner">
+      <span class="maintenance-pill"><i class="fa-solid fa-screwdriver-wrench"></i> WEB DALAM PERBAIKAN</span>
+      <span id="maintenanceBannerText">Website sedang dalam perbaikan. Pemesanan sementara dinonaktifkan.</span>
+      <button type="button" id="maintBannerAdminBtn" class="btn btn-gold btn-sm" style="display:none; min-height:28px; padding:3px 10px; font-size:0.72rem;" onclick="App.openAdminPanel()">Kelola Maintenance</button>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <main class="container">
+
+    <!-- ==================== HERO EDITORIAL AWAL ==================== -->
+    <section id="beranda" class="hero-editorial">
+      <div class="hero-top-row">
+        <div>
+          <h1 class="hero-outline-title">DAGING <span>AYAM</span></h1>
+          <p class="hero-subtitle" id="heroTagline">
+            Jual daging ayam potong horen segar pilihan langsung dari lapak <strong>Ayam Potong JOSJIS (Lapak Ayam Potong Jossjiss)</strong>. Klik tiap foto potongan ayam untuk melihat deskripsi, manfaat kesehatan, kandungan gizi lengkap, resep masakan, dan pesan langsung via WhatsApp dengan harga terbaru.
+          </p>
+        </div>
+        <div class="hero-cta-row">
+          <a href="#produk" class="btn btn-gold"><i class="fa-solid fa-drumstick-bite"></i> Pilih Ayam</a>
+          <button id="heroWaBtn" class="btn btn-wa js-order-btn" onclick="App.openWhatsAppPriceList()"><i class="fa-brands fa-whatsapp"></i> Pesan via WA</button>
+        </div>
+      </div>
+
+      <div class="hero-banner-frame">
+        <div class="hero-img-wrap">
+          <img id="heroMainImg" src="images/hero-ayam.jpg" alt="Daging Ayam Potong Horen Segar Ayam Potong JOSJIS" />
+        </div>
+        <div class="hero-banner-overlay">
+          <div>
+            <span class="badge badge-green" id="heroStatusBadge" style="margin-bottom:6px;"><i class="fa-solid fa-clock"></i> Lapak Ayam Potong Jossjis buka setiap hari mulai jam 6 - 11 WIB</span>
+            <h2 class="hero-overlay-title">Ayam Potong JOSJIS — Segar, Higienis & Harga Transparan</h2>
+            <p class="hero-overlay-desc" id="heroOverlayDesc">Pesan via WhatsApp 0857-3225-2033 (Pak Yadi) lalu ambil langsung di lapak — mohon maaf tidak menerima pengiriman.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; width:auto;">
+            <a href="#poster-wa" class="btn btn-ghost btn-sm hero-overlay-btn" style="color:#fff; border-color:rgba(255,255,255,0.38);">
+              <i class="fa-solid fa-image"></i> Gambar Daftar Harga
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GALERI 12 POTONGAN AYAM HOREN ==================== -->
+    <section id="produk" class="section">
+      <div class="section-head">
+        <div>
+          <h2>Pilihan Potongan Daging Ayam Horen</h2>
+          <p>Klik foto potongan ayam untuk melihat <strong>Deskripsi, Manfaat Kesehatan, Kandungan Gizi per 100g</strong>, dan langsung pesan via WhatsApp.</p>
+        </div>
+        <div class="pill-group" id="categoryFilterPills">
+          <button class="pill active" onclick="App.filterCategory('Semua', this)">Semua (12)</button>
+          <button class="pill" onclick="App.filterCategory('Ayam Utuh', this)">Ayam Utuh</button>
+          <button class="pill" onclick="App.filterCategory('Fillet', this)">Fillet</button>
+          <button class="pill" onclick="App.filterCategory('Potongan', this)">Potongan</button>
+          <button class="pill" onclick="App.filterCategory('Jeroan', this)">Jeroan</button>
+        </div>
+      </div>
+
+      <div class="gallery-grid product-list-mobile" id="productGalleryGrid"></div>
+    </section>
+
+    <!-- ==================== RESEP MAKANAN OLAHAN AYAM POTONG HOREN ==================== -->
+    <section id="resep" class="section">
+      <div class="section-head">
+        <div>
+          <h2><i class="fa-solid fa-utensils" style="color:var(--accent-gold);"></i> Resep Makanan Olahan Ayam</h2>
+          <p>Inspirasi resep masakan lezat menggunakan olahan daging ayam horen segar. Klik kartu resep untuk melihat daftar bahan, langkah memasak, dan tips memasak.</p>
+        </div>
+        <div class="pill-group" id="recipeFilterPills">
+          <button class="pill active" onclick="App.filterRecipes('Semua', this)">Semua Resep (12)</button>
+          <button class="pill" onclick="App.filterRecipes('Goreng & Crispy', this)">Goreng & Crispy</button>
+          <button class="pill" onclick="App.filterRecipes('Bakar & Panggang', this)">Bakar & Panggang</button>
+          <button class="pill" onclick="App.filterRecipes('Pedas & Spesial', this)">Pedas & Spesial</button>
+          <button class="pill" onclick="App.filterRecipes('Berkuah & Hangat', this)">Berkuah</button>
+        </div>
+      </div>
+
+      <div class="gallery-grid recipe-grid-mobile" id="recipeGalleryGrid"></div>
+    </section>
+
+    <!-- ==================== GRAFIK HARGA PASAR (SYNC FIREBASE ADMIN) + POSTER HARGA WA ==================== -->
+    <section id="grafik-harga" class="section">
+      <div class="grid-2" style="align-items:stretch;">
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+              <div>
+                <h2 style="font-size:1.2rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+                  <i class="fa-solid fa-chart-area" style="color:var(--accent-green);"></i> Grafik Harga Pasar Ayam
+                </h2>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Riwayat harga live dari Firebase — otomatis berubah sesuai Panel Admin</p>
+              </div>
+              <select id="chartProductSelect" class="form-control" style="width:auto; min-width:200px; max-width:100%; padding:7px 12px; font-size:0.82rem;" onchange="App.updateMarketChart()"></select>
+            </div>
+            <div style="height:255px; position:relative;">
+              <canvas id="ihsgChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle); flex-wrap:wrap; gap:10px;">
+            <span id="chartLiveStatus" class="mono" style="font-size:0.86rem; font-weight:700;">Memuat harga...</span>
+            <button class="btn btn-ghost btn-sm" onclick="App.refreshFromFirebase(true)"><i class="fa-solid fa-arrows-rotate"></i> Refresh Harga</button>
+          </div>
+        </div>
+
+        <div id="poster-wa" class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:1.2rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+                  <i class="fa-brands fa-whatsapp" style="color:var(--accent-wa);"></i> Gambar Harga Terbaru Hari Ini
+                </h2>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Otomatis terganti setiap Admin memperbarui harga di Firebase</p>
+              </div>
+              <span class="badge badge-green mono" id="posterUpdateTag">FIREBASE LIVE</span>
+            </div>
+
+            <div class="poster-preview-wrap" style="max-height:280px;">
+              <canvas id="homePricePosterCanvas" style="max-height:255px; width:auto;"></canvas>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+            <button id="posterWaBtn" class="btn btn-wa js-order-btn" style="flex:1;" onclick="PricePosterEngine.sharePosterToWhatsApp('homePricePosterCanvas')">
+              <i class="fa-brands fa-whatsapp"></i> Kirim Gambar Harga ke WA
+            </button>
+            <button class="btn btn-ghost" onclick="PricePosterEngine.downloadPoster('homePricePosterCanvas')">
+              <i class="fa-solid fa-download"></i> Unduh PNG
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ULASAN & TESTIMONI PELANGGAN ==================== -->
+    <section id="ulasan" class="section">
+      <div class="section-head">
+        <div>
+          <h2><i class="fa-solid fa-star" style="color:#fbbf24;"></i> Ulasan & Testimoni Pelanggan</h2>
+          <p>Penilaian asli dari pelanggan warung, katering, dan pembeli harian Ayam Potong JOSJIS.</p>
+        </div>
+        <div class="pill-group" id="reviewFilterPills">
+          <button class="pill active" onclick="App.filterReviews(0, this)">Semua</button>
+          <button class="pill" onclick="App.filterReviews(5, this)">5 ★</button>
+          <button class="pill" onclick="App.filterReviews(4, this)">4 ★</button>
+          <button class="pill" onclick="App.filterReviews(3, this)">≤ 3 ★</button>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="card">
+          <h3 style="font-size:1.02rem; font-weight:800; margin-bottom:12px;">Tulis Ulasan Anda</h3>
+          <div style="display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:12px; background:var(--bg-elevated); margin-bottom:15px;">
+            <div class="mono" style="font-size:2rem; font-weight:800; color:#fbbf24;" id="reviewAvgNum">0.0</div>
+            <div>
+              <div style="color:#fbbf24; font-size:0.95rem;">★★★★★</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);" id="reviewCountText">Belum ada ulasan — jadilah yang pertama.</div>
+            </div>
+          </div>
+
+          <form onsubmit="App.submitReview(event)">
+            <div class="form-group">
+              <label class="form-label">Nama Anda / Nama Warung</label>
+              <input type="text" id="revName" class="form-control" placeholder="Contoh: Warung Bu Siti" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Produk yang Dibeli</label>
+              <select id="revProduct" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Pilih Rating Bintang</label>
+              <div id="starPicker">
+                <button type="button" class="star-btn active" onclick="App.setReviewRating(1)">★</button>
+                <button type="button" class="star-btn active" onclick="App.setReviewRating(2)">★</button>
+                <button type="button" class="star-btn active" onclick="App.setReviewRating(3)">★</button>
+                <button type="button" class="star-btn active" onclick="App.setReviewRating(4)">★</button>
+                <button type="button" class="star-btn active" onclick="App.setReviewRating(5)">★</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Komentar / Pengalaman Belanja</label>
+              <textarea id="revComment" class="form-control" rows="3" placeholder="Ceritakan kesegaran ayam atau layanan kami..." required></textarea>
+            </div>
+            <button type="submit" id="revSubmitBtn" class="btn btn-gold js-order-btn" style="width:100%;"><i class="fa-solid fa-paper-plane"></i> Kirim Ulasan</button>
+          </form>
+        </div>
+
+        <div id="reviewsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ALAMAT LOKASI LAPAK & KONTAK RESMI ==================== -->
+    <section id="lokasi" class="section">
+      <div class="section-head">
+        <div>
+          <h2><i class="fa-solid fa-location-dot" style="color:var(--accent-red);"></i> Alamat Lokasi Lapak & Kontak Resmi</h2>
+          <p>Kunjungi langsung lapak kami di Ngagelrejo atau hubungi WhatsApp resmi untuk pemesanan cepat dengan harga terbaru.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+              <div class="brand-logo-wrap" style="width:50px; height:50px;">
+                <img src="images/logo-josjis.png" alt="Logo Ayam Potong JOSJIS" class="brand-logo-img" />
+              </div>
+              <div>
+                <span class="badge badge-green" id="locStatusBadge" style="margin-bottom:4px;"><i class="fa-solid fa-circle-check"></i> Lapak Buka</span>
+                <h3 style="font-size:1.25rem; font-weight:800; line-height:1.15;" id="locStoreName">Ayam Potong JOSJIS</h3>
+              </div>
+            </div>
+            <p style="font-size:0.8rem; color:var(--accent-gold); font-weight:700; margin-bottom:14px;" id="locLapakSub">Nama Lapak: Ayam Potong Jossjiss (Khusus Ayam Potong Horen)</p>
+            <div style="display:flex; flex-direction:column; gap:11px; font-size:0.87rem;">
+              <div style="display:flex; gap:11px;">
+                <i class="fa-solid fa-map-pin" style="color:var(--accent-red); margin-top:4px; width:16px; flex-shrink:0;"></i>
+                <div><strong>Alamat Lengkap:</strong><br><span style="color:var(--text-muted);" id="locAddress"></span></div>
+              </div>
+              <div style="display:flex; gap:11px;">
+                <i class="fa-solid fa-phone" style="color:var(--accent-wa); margin-top:4px; width:16px; flex-shrink:0;"></i>
+                <div><strong>Nomor Telepon / WhatsApp:</strong><br><span class="mono" style="color:var(--accent-gold); font-weight:800;" id="locPhone"></span></div>
+              </div>
+              <div style="display:flex; gap:11px;">
+                <i class="fa-solid fa-clock" style="color:var(--accent-blue); margin-top:4px; width:16px; flex-shrink:0;"></i>
+                <div><strong>Jam Operasional:</strong><br><span style="color:var(--text-muted);" id="locHours"></span></div>
+              </div>
+              <div style="display:flex; gap:11px;">
+                <i class="fa-solid fa-envelope" style="color:#a78bfa; margin-top:4px; width:16px; flex-shrink:0;"></i>
+                <div><strong>Email Resmi:</strong><br><span style="color:var(--text-muted);" id="locEmail"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="loc-btn-group" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="locWaBtn" class="btn btn-wa js-order-btn" style="flex:1;" onclick="App.openWhatsAppPriceList()">
+              <i class="fa-brands fa-whatsapp"></i> Chat WhatsApp
+            </button>
+            <a id="locTelLink" href="tel:085732252033" class="btn btn-gold" style="flex:1;">
+              <i class="fa-solid fa-phone-volume"></i> Telepon
+            </a>
+            <a id="locMapsLink" href="https://maps.google.com/?q=Ngagelrejo+Gg.+XVI+No.121+Wonokromo+Surabaya+60245" target="_blank" class="btn btn-ghost" style="flex:1;">
+              <i class="fa-solid fa-diamond-turn-right"></i> Rute Maps
+            </a>
+          </div>
+        </div>
+
+        <div class="card" style="padding:10px; min-height:290px;">
+          <iframe
+            id="locMapsIframe"
+            title="Peta Lokasi Lapak Ayam Potong Jossjiss - Gg. XVI No.121 Ngagelrejo Surabaya"
+            src="https://www.google.com/maps?q=Ngagelrejo+Gg.+XVI+No.121+Wonokromo+Surabaya+60245&output=embed"
+            width="100%" height="100%" style="border:0; border-radius:12px; min-height:270px;" allowfullscreen="" loading="lazy">
+          </iframe>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER DINAMIS (OTOMATIS IKUT JAM BUKA / TUTUP / TUTUP LIBUR) ==================== -->
+  <footer>
+    <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="brand-logo-wrap" style="width:42px; height:42px;">
+          <img src="images/logo-josjis.png" alt="Logo Ayam Potong JOSJIS" class="brand-logo-img" />
+        </div>
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:0.98rem;" id="footerStoreName">Ayam Potong JOSJIS</strong>
+            <span class="badge badge-green" id="footerStatusBadge" style="font-size:0.66rem;">BUKA</span>
+          </div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;" id="footerStoreInfo">Memuat informasi lapak...</p>
+          <p style="font-size:0.76rem; color:var(--accent-gold); font-weight:700; margin-top:2px;" id="footerHoursInfo">Setiap Hari: 05.00 – 12.00 WIB</p>
+        </div>
+      </div>
+      <div style="font-size:0.75rem; color:var(--text-soft);">
+        © 2026 PKM-PI S1 Informatika UHW Perbanas • Achmad Syafiq Nauval
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navigasi HP">
+    <a href="#beranda" class="active"><i class="fa-solid fa-house"></i><span>Beranda</span></a>
+    <a href="#produk"><i class="fa-solid fa-drumstick-bite"></i><span>Ayam</span></a>
+    <a href="#resep"><i class="fa-solid fa-utensils"></i><span>Resep</span></a>
+    <a href="#grafik-harga"><i class="fa-solid fa-chart-line"></i><span>Harga</span></a>
+    <a href="#ulasan"><i class="fa-solid fa-star"></i><span>Ulasan</span></a>
+    <a href="#lokasi"><i class="fa-solid fa-location-dot"></i><span>Lokasi</span></a>
+  </nav>
+
+  <!-- ==================== MODAL DETAIL PRODUK ==================== -->
+  <div class="modal-overlay" id="productDetailModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="badge badge-gold mono" id="detCodeBadge">AYM-KRK</span>
+          <span style="font-size:0.78rem; color:var(--text-muted);" id="detCategoryLabel">Kategori: Ayam Utuh</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="App.closeModal('productDetailModal')"><i class="fa-solid fa-xmark"></i> Tutup</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div>
+            <div class="detail-photo"><img id="detImg" src="" alt="Detail Potongan Ayam" /></div>
+            <div class="fact-sheet">
+              <div style="font-size:0.74rem; font-weight:800; letter-spacing:1px; color:var(--accent-gold); margin-bottom:6px;">FACT SHEET PRODUK</div>
+              <div class="fact-row"><span>Satuan Berat</span><strong class="mono" id="detWeight">1.000g</strong></div>
+              <div class="fact-row"><span>Kode Produk</span><strong class="mono" id="detCodeText">AYM-KRK</strong></div>
+              <div class="fact-row"><span>Kategori</span><strong id="detCatText">Ayam Utuh</strong></div>
+              <div class="fact-row"><span>Ketersediaan Hari Ini</span><strong id="detStockText" style="color:var(--accent-green);">TERSEDIA</strong></div>
+              <div class="fact-row"><span>Jaminan Mutu</span><strong id="detHalalText" style="text-align:right; max-width:65%;">Halal MUI</strong></div>
+            </div>
+          </div>
+
+          <div>
+            <h2 id="detTitle" style="font-size:1.38rem; font-weight:800; line-height:1.2; margin-bottom:8px;">Nama Produk</h2>
+            <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+              <span class="mono" id="detPrice" style="font-size:1.6rem; font-weight:800; color:var(--accent-gold);">Rp 35.000</span>
+              <span style="color:var(--text-muted); font-size:0.84rem;">/ kg</span>
+              <span id="detPriceDiff" class="badge badge-green mono">▬ Stabil</span>
+            </div>
+
+            <div style="background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:14px; padding:13px; margin-bottom:15px;">
+              <div class="order-qty-grid">
+                <div>
+                  <label class="form-label">Jumlah Pesanan (Kg)</label>
+                  <input type="number" id="detOrderQty" class="form-control mono" value="1" min="0.5" step="0.5" oninput="App.updateDetailSubtotal()" />
+                </div>
+                <div>
+                  <label class="form-label">Catatan Potongan</label>
+                  <select id="detOrderCut" class="form-control">
+                    <option value="Sesuai Standar">Sesuai Standar</option>
+                    <option value="Potong 4">Potong 4</option>
+                    <option value="Potong 8">Potong 8</option>
+                    <option value="Potong 12">Potong 12</option>
+                    <option value="Fillet / Tanpa Tulang">Fillet / Tanpa Tulang</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; margin-bottom:11px;">
+                <span style="color:var(--text-muted);">Harga:</span>
+                <strong class="mono" id="detEstTotal" style="font-size:1.08rem; color:var(--accent-gold);">Rp 35.000</strong>
+              </div>
+              <div class="pickup-only-note">
+                <i class="fa-solid fa-store"></i> <span><strong>Ambil Langsung di Lapak:</strong> Mohon maaf kami tidak menerima pengiriman.</span>
+              </div>
+              <div id="detMaintenanceAlert" class="det-maintenance-alert">
+                <i class="fa-solid fa-screwdriver-wrench"></i> <strong>Web Dalam Perbaikan:</strong> Anda tetap dapat melihat info produk & harga, namun pemesanan via WhatsApp sementara dinonaktifkan.
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-wa js-order-btn" style="flex:1;" id="detBuyWABtn" onclick="App.orderDetailViaWA()">
+                  <i class="fa-brands fa-whatsapp" style="font-size:1.1rem;"></i> Beli / Tanya via WhatsApp
+                </button>
+                <button class="btn btn-ghost btn-sm js-order-btn" id="detShareCardBtn" onclick="App.shareDetailCardWA()">
+                  <i class="fa-solid fa-image"></i> Gambar Harga
+                </button>
+              </div>
+            </div>
+
+            <div class="tab-bar">
+              <button class="tab-btn active" id="tabBtnDesc" onclick="App.switchDetailTab('desc')">DESCRIPTION & MANFAAT</button>
+              <button class="tab-btn" id="tabBtnNutri" onclick="App.switchDetailTab('nutri')">KANDUNGAN GIZI (100g)</button>
+            </div>
+
+            <div id="detTabDesc">
+              <p id="detDescription" style="font-size:0.87rem; color:var(--text-muted); margin-bottom:12px;"></p>
+              <h4 style="font-size:0.9rem; font-weight:800; margin-bottom:6px; color:var(--accent-green);">
+                <i class="fa-solid fa-heart-pulse"></i> Manfaat untuk Kesehatan:
+              </h4>
+              <div class="benefit-list" id="detBenefitsList"></div>
+            </div>
+
+            <div id="detTabNutri" style="display:none;">
+              <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
+                Rincian estimasi kandungan nutrisi dalam <strong>100 gram</strong> <span id="detNutriName">daging ayam horen</span> segar:
+              </p>
+              <div class="nutrition-grid" id="detNutritionGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DETAIL RESEP MAKANAN AYAM ==================== -->
+  <div class="modal-overlay" id="recipeDetailModal">
+    <div class="modal-box" style="max-width:860px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="badge badge-gold" id="recCatBadge">Resep Ayam</span>
+          <span class="badge badge-blue" id="recTimeBadge">35 menit</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="App.closeModal('recipeDetailModal')"><i class="fa-solid fa-xmark"></i> Tutup</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div>
+            <div class="detail-photo" style="aspect-ratio:16/11;">
+              <img id="recImg" src="" alt="Resep Olahan Ayam" />
+            </div>
+            <div class="benefit-item" style="margin-top:14px; border-left-color:var(--accent-gold);">
+              <strong><i class="fa-solid fa-lightbulb" style="color:var(--accent-gold);"></i> Tips Memasak</strong>
+              <p id="recTipsText"></p>
+            </div>
+          </div>
+
+          <div>
+            <h2 id="recTitle" style="font-size:1.4rem; font-weight:800; line-height:1.25; margin-bottom:6px;">Judul Resep</h2>
+            <p id="recDesc" style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;"></p>
+
+            <h4 style="font-size:0.9rem; font-weight:800; color:var(--accent-gold);"><i class="fa-solid fa-basket-shopping"></i> Bahan-Bahan:</h4>
+            <ul class="ingredient-list" id="recIngredientsList"></ul>
+
+            <h4 style="font-size:0.9rem; font-weight:800; color:var(--accent-green); margin-top:16px;"><i class="fa-solid fa-fire-burner"></i> Langkah Memasak:</h4>
+            <div class="recipe-steps-list" id="recStepsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL LOGIN KHUSUS ADMIN ==================== -->
+  <div class="modal-overlay" id="adminLoginModal">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="brand-logo-wrap" style="width:34px; height:34px;">
+            <img src="images/logo-josjis.png" alt="Logo" class="brand-logo-img" />
+          </div>
+          <h3 style="font-weight:800; font-size:1.02rem;">Login Khusus Admin</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="App.closeModal('adminLoginModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
+          Masuk sebagai Admin untuk mengubah <strong>Harga Terbaru</strong>, <strong>Status Buka / Tutup Libur</strong>, <strong>Laporan Omzet & Laba Bersih</strong>, serta <strong>Kelola Ulasan</strong> di Firebase.
+        </p>
+        <form onsubmit="App.handleAdminLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Username Admin</label>
+            <input type="text" id="admUsername" class="form-control" placeholder="Masukkan username admin" autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div style="display:flex; gap:6px;">
+              <input type="password" id="admPass" class="form-control" placeholder="Masukkan password admin" autocomplete="current-password" required />
+              <button type="button" class="btn btn-ghost btn-sm" onclick="App.toggleAdminPass()" title="Lihat / Sembunyikan Password">
+                <i class="fa-solid fa-eye" id="admPassEye"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-gold" style="width:100%;"><i class="fa-solid fa-right-to-bracket"></i> Masuk Panel Admin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PANEL ADMIN LENGKAP (FIREBASE ONLY) ==================== -->
+  <div class="modal-overlay" id="adminPanelModal">
+    <div class="modal-box" style="max-width:1120px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div class="brand-logo-wrap" style="width:36px; height:36px;">
+            <img src="images/logo-josjis.png" alt="Logo" class="brand-logo-img" />
+          </div>
+          <div style="min-width:0;">
+            <h3 style="font-weight:800; font-size:1rem;">Panel Admin — Ayam Potong JOSJIS</h3>
+            <span id="adminFirebaseStatus" style="font-size:0.72rem; color:var(--accent-green); font-weight:700;"><i class="fa-solid fa-fire"></i> Terhubung Langsung ke Firebase Realtime Database</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="btn btn-ghost btn-sm" onclick="App.logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> <span class="hide-xs">Keluar</span></button>
+          <button class="btn btn-ghost btn-sm" onclick="App.closeModal('adminPanelModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="tab-bar" style="margin-top:0;">
+          <button class="tab-btn active" onclick="App.switchAdminTab('prices', this)">💰 Harga & Status</button>
+          <button class="tab-btn" onclick="App.switchAdminTab('revenue', this)">📊 Omzet & Laba Bersih</button>
+          <button class="tab-btn" onclick="App.switchAdminTab('schedule', this)">⏰ Profil, Jam & Libur</button>
+          <button class="tab-btn" onclick="App.switchAdminTab('reviews', this)">⭐ Hapus Ulasan (<span id="admRevCountBadge">0</span>)</button>
+          <button class="tab-btn" onclick="App.switchAdminTab('poster', this)">🖼️ Poster WA</button>
+          <button class="tab-btn" onclick="App.switchAdminTab('maintenance', this)">🛠️ Maintenance <span class="badge badge-green" id="admMaintTabBadge" style="font-size:0.62rem; padding:1px 6px; margin-left:4px;">OFF</span></button>
+        </div>
+
+        <!-- TAB 1: HARGA & STATUS TERSEDIA / HABIS -->
+        <div id="admTab_prices" class="adm-tab-pane">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <p style="font-size:0.82rem; color:var(--text-muted);">Ubah harga/kg, status <strong>Tersedia / Habis</strong>, foto lapak, atau logo web — langsung tersimpan ke Firebase.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('heroPhotoUpload').click()">
+                <i class="fa-solid fa-store"></i> Ganti Foto Lapak (Hero)
+              </button>
+              <input type="file" id="heroPhotoUpload" accept="image/*" style="display:none;" onchange="App.uploadHeroPhoto(event)" />
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('logoPhotoUpload').click()">
+                <i class="fa-solid fa-image"></i> Ganti Logo Web
+              </button>
+              <input type="file" id="logoPhotoUpload" accept="image/*" style="display:none;" onchange="App.uploadLogoPhoto(event)" />
+              <button type="button" class="btn btn-wa btn-sm" onclick="App.saveAllAdminChanges()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Firebase
+              </button>
+            </div>
+          </div>
+
+          <!-- Pengaturan Mode Status Tersedia / Habis: Otomatis (Ikut Jam Tutup) atau Manual -->
+          <div class="stock-mode-bar">
+            <div style="min-width:0;">
+              <strong style="font-size:0.84rem; display:flex; align-items:center; gap:7px;">
+                <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-gold);"></i> Mode Status Produk (Tersedia / Habis)
+              </strong>
+              <div id="admStockModeHint" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+                Otomatis: Saat lapak tutup / libur, semua tanda hijau otomatis berubah menjadi <strong>Habis</strong>.
+              </div>
+            </div>
+            <select id="setStockAutoMode" class="form-control" style="width:auto; min-width:255px; max-width:100%; padding:8px 12px; font-size:0.82rem;" onchange="App.changeStockAutoMode(this.value)">
+              <option value="auto_close">Otomatis (Tutup = Otomatis Habis)</option>
+              <option value="manual">Manual (Ikut Tombol per Produk)</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table mobile-cards">
+              <thead>
+                <tr>
+                  <th>Produk Ayam Horen</th>
+                  <th>Harga / KG (Rp)</th>
+                  <th>Status Ketersediaan</th>
+                  <th>Ganti Foto</th>
+                </tr>
+              </thead>
+              <tbody id="adminProductsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: LAPORAN PENDAPATAN OMZET & LABA BERSIH (KHUSUS ADMIN LOGIN) -->
+        <div id="admTab_revenue" class="adm-tab-pane" style="display:none;">
+          <div class="kpi-grid-4">
+            <div class="kpi-box">
+              <div class="kpi-lbl">Total Omzet (Pendapatan Kotor)</div>
+              <div class="kpi-val mono" style="color:var(--accent-blue);" id="revKpiOmzet">Rp 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">Total Modal / Pengeluaran</div>
+              <div class="kpi-val mono" style="color:var(--accent-red);" id="revKpiModal">Rp 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">Total Laba Bersih</div>
+              <div class="kpi-val mono" style="color:var(--accent-green);" id="revKpiProfit">Rp 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">Rata-rata Margin Laba</div>
+              <div class="kpi-val mono" style="color:var(--accent-gold);" id="revKpiMargin">0%</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:18px; align-items:start;">
+            <form class="card" style="padding:16px;" onsubmit="App.addRevenueEntry(event)">
+              <h4 style="margin-bottom:10px; font-size:0.95rem;"><i class="fa-solid fa-plus-circle" style="color:var(--accent-green);"></i> Catat Pendapatan Harian</h4>
+              <div class="form-group">
+                <label class="form-label">Tanggal</label>
+                <input type="date" id="finDate" class="form-control mono" required />
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-group">
+                  <label class="form-label">Omzet / Penjualan (Rp)</label>
+                  <input type="number" id="finOmzet" class="form-control mono" placeholder="2500000" min="0" required oninput="App.previewNetProfit()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Modal Ayam & Biaya (Rp)</label>
+                  <input type="number" id="finModal" class="form-control mono" placeholder="1850000" min="0" required oninput="App.previewNetProfit()" />
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:10px; background:var(--bg-elevated); margin-bottom:12px; font-size:0.84rem;">
+                <span>Estimasi Laba Bersih:</span>
+                <strong class="mono" id="finProfitPreview" style="color:var(--accent-green);">Rp 0</strong>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Catatan (Opsional)</label>
+                <input type="text" id="finNote" class="form-control" placeholder="Contoh: Ramai pembeli pagi + pesanan katering" />
+              </div>
+              <button type="submit" class="btn btn-wa" style="width:100%;"><i class="fa-solid fa-floppy-disk"></i> Simpan Catatan ke Firebase</button>
+            </form>
+
+            <div class="card" style="padding:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                <h4 style="font-size:0.95rem;">Grafik Omzet vs Laba Bersih</h4>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-gold btn-sm" onclick="App.exportRevenueCSV()"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                  <button class="btn btn-danger btn-sm" onclick="App.resetAllRevenues()"><i class="fa-solid fa-rotate-left"></i> Reset Semua Omzet</button>
+                </div>
+              </div>
+              <div style="height:235px; position:relative;">
+                <canvas id="adminRevenueChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table mobile-cards">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Omzet (Rp)</th>
+                  <th>Modal / Biaya (Rp)</th>
+                  <th>Laba Bersih (Rp)</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminRevenueTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: BUKA / TUTUP LIBUR + PROFIL TOKO & WA -->
+        <div id="admTab_schedule" class="adm-tab-pane" style="display:none;">
+          <div class="grid-2">
+            <form class="card" style="padding:16px;" onsubmit="App.saveStoreAndSchedule(event)">
+              <h4 style="margin-bottom:10px;"><i class="fa-solid fa-clock" style="color:var(--accent-gold);"></i> Atur Jam Buka, Tutup & Status Libur</h4>
+              <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+                Jika lapak libur sendiri, pilih <strong>Tutup Libur</strong> maka website otomatis menampilkan banner <strong>TUTUP LIBUR</strong> dan tulisan paling bawah (footer) langsung ikut berubah.
+              </p>
+
+              <div class="form-group">
+                <label class="form-label">Status Operasional Lapak</label>
+                <select id="setOpenStatusMode" class="form-control" onchange="App.toggleHolidayNoteField()">
+                  <option value="auto">Otomatis (Mengikuti Jam Buka & Jam Tutup)</option>
+                  <option value="open">Buka Sekarang (Manual)</option>
+                  <option value="closed">Tutup Sementara (Manual)</option>
+                  <option value="holiday">TUTUP LIBUR (Libur Sendiri)</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="holidayNoteWrap">
+                <label class="form-label">Pesan Tampilan Tutup Libur</label>
+                <input type="text" id="setHolidayNote" class="form-control" placeholder="Contoh: Lapak sedang tutup libur hari ini. Buka kembali besok pagi." />
+              </div>
+
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-group">
+                  <label class="form-label">Jam Buka (WIB)</label>
+                  <input type="time" id="setOpenHour" class="form-control mono" value="06:00" required oninput="App.syncHoursTextFromTime()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Jam Tutup (WIB)</label>
+                  <input type="time" id="setCloseHour" class="form-control mono" value="11:00" required oninput="App.syncHoursTextFromTime()" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Teks Jam Operasional (Otomatis Tampil di Lokasi & Footer)</label>
+                <input type="text" id="setHours" class="form-control" placeholder="Setiap Hari: 06.00 – 11.00 WIB" required />
+              </div>
+
+              <button type="submit" class="btn btn-gold js-store-save-btn" style="width:100%;"><i class="fa-solid fa-check"></i> Simpan Jam, Status & Profil ke Firebase</button>
+            </form>
+
+            <form class="card" style="padding:16px;" onsubmit="App.saveStoreAndSchedule(event)">
+              <h4 style="margin-bottom:10px;"><i class="fa-brands fa-whatsapp" style="color:var(--accent-wa);"></i> Profil Toko, WhatsApp & Firebase</h4>
+              <div class="form-group">
+                <label class="form-label">Nama Toko</label>
+                <input type="text" id="setStoreName" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nama Lapak</label>
+                <input type="text" id="setLapakName" class="form-control" required />
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-group">
+                  <label class="form-label">Nomor WA (628xxx)</label>
+                  <input type="text" id="setWaNumber" class="form-control mono" placeholder="6285732252033" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Tampilan Nomor Telepon / WA</label>
+                  <input type="text" id="setPhoneDisplay" class="form-control mono" placeholder="0857-3225-2033" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nama Pemilik / Label Kontak (Opsional, kosongkan jika tidak perlu)</label>
+                <input type="text" id="setOwnerName" class="form-control" placeholder="Contoh: Pak Yadi" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email Resmi</label>
+                <input type="email" id="setEmail" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Alamat Lengkap Lapak</label>
+                <textarea id="setAddress" class="form-control" rows="2" required></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Gemini API Key (Opsional untuk FiqBot AI)</label>
+                <input type="password" id="setGeminiKey" class="form-control" placeholder="Kosongkan untuk pakai FiqBot bawaan" />
+              </div>
+              <div style="font-size:0.74rem; color:var(--accent-green); margin-bottom:10px; word-break:break-all;">
+                <i class="fa-solid fa-database"></i> Firebase Aktif: <span class="mono">ayam-potong-josjis-default-rtdb.asia-southeast1.firebasedatabase.app</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" onclick="document.getElementById('heroPhotoUpload').click()"><i class="fa-solid fa-store"></i> Ganti Foto Lapak</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" onclick="document.getElementById('logoPhotoUpload').click()"><i class="fa-solid fa-image"></i> Ganti Logo Web</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="App.resetDefaultMedia()" title="Kembalikan Foto Lapak & Logo Bawaan"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+              </div>
+              <button type="submit" class="btn btn-wa js-store-save-btn" style="width:100%;"><i class="fa-solid fa-floppy-disk"></i> Simpan Profil, Alamat & Jam ke Firebase</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 4: KELOLA & HAPUS ULASAN -->
+        <div id="admTab_reviews" class="adm-tab-pane" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h4 style="font-size:0.96rem;">Moderasi & Hapus Ulasan Pelanggan</h4>
+              <p style="font-size:0.8rem; color:var(--text-muted);">Hapus ulasan agar tampilan tetap bersih (langsung tersimpan ke Firebase).</p>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="App.deleteAllReviews()">
+              <i class="fa-solid fa-trash-can"></i> Hapus Semua Ulasan
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table mobile-cards">
+              <thead>
+                <tr>
+                  <th>Pelanggan & Tanggal</th>
+                  <th>Produk</th>
+                  <th>Rating</th>
+                  <th>Komentar</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminReviewsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 5: POSTER GAMBAR HARGA WA -->
+        <div id="admTab_poster" class="adm-tab-pane" style="display:none;">
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <h4 style="margin-bottom:8px;">Poster Daftar Harga Otomatis (Logo JOSJIS)</h4>
+              <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
+                Otomatis mengikuti harga terbaru dan status operasional / Tutup Libur dari Firebase.
+              </p>
+              <div class="form-group">
+                <label class="form-label">Pilih Tema Desain Poster</label>
+                <div class="pill-group">
+                  <button class="pill active" onclick="App.setPosterTheme('dark', this)">Dark Elegan</button>
+                  <button class="pill" onclick="App.setPosterTheme('light', this)">Clean Putih</button>
+                  <button class="pill" onclick="App.setPosterTheme('gold', this)">Gold Premium</button>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+                <button class="btn btn-wa" onclick="PricePosterEngine.sharePosterToWhatsApp('adminPricePosterCanvas')">
+                  <i class="fa-brands fa-whatsapp"></i> Kirim / Bagikan Gambar Harga ke WhatsApp
+                </button>
+                <button class="btn btn-gold" onclick="PricePosterEngine.downloadPoster('adminPricePosterCanvas')">
+                  <i class="fa-solid fa-download"></i> Unduh Gambar PNG Resolusi Tinggi
+                </button>
+                <button class="btn btn-ghost" onclick="App.copyDailyPriceText()">
+                  <i class="fa-solid fa-copy"></i> Salin Teks Daftar Harga WA
+                </button>
+              </div>
+            </div>
+            <div class="poster-preview-wrap">
+              <canvas id="adminPricePosterCanvas" style="max-height:440px; width:auto;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: MODE MAINTENANCE / WEB DALAM PERBAIKAN -->
+        <div id="admTab_maintenance" class="adm-tab-pane" style="display:none;">
+          <div class="maint-status-card" id="admMaintStatusCard">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                <h4 style="font-size:1rem;"><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent-gold);"></i> Status Mode Perbaikan (Maintenance)</h4>
+                <span class="badge badge-green" id="admMaintStatusBadge">NONAKTIF (WEB NORMAL)</span>
+              </div>
+              <p style="font-size:0.8rem; color:var(--text-muted);" id="admMaintStatusDesc">Website berjalan normal. Pelanggan dapat mengakses katalog dan memesan via WhatsApp.</p>
+            </div>
+            <button type="button" id="admMaintQuickToggleBtn" class="btn btn-danger" onclick="App.toggleMaintenanceQuick()">
+              <i class="fa-solid fa-power-off"></i> Hidupkan Maintenance
+            </button>
+          </div>
+
+          <form class="card" style="padding:18px;" onsubmit="App.saveMaintenanceSettings(event)">
+            <h4 style="margin-bottom:10px; font-size:0.95rem;"><i class="fa-solid fa-sliders" style="color:var(--accent-blue);"></i> Pengaturan Akses Saat Perbaikan / Update Web</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">
+              Aktifkan saat terjadi error atau sedang update web. Pengaturan ini langsung tersimpan ke <strong>Firebase</strong> sehingga semua pengunjung otomatis melihat status perbaikan.
+            </p>
+
+            <div class="grid-2" style="gap:14px;">
+              <div class="form-group">
+                <label class="form-label">Status Maintenance</label>
+                <select id="setMaintEnabled" class="form-control">
+                  <option value="false">MATI (Web Normal — Bisa Diakses & Bisa Beli)</option>
+                  <option value="true">HIDUP (Web Dalam Perbaikan)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mode Akses Pengunjung Saat Hidup</label>
+                <select id="setMaintMode" class="form-control">
+                  <option value="catalog_only">Bisa Akses Web, Tapi Tidak Bisa Beli / Order WA</option>
+                  <option value="full_lock">Tutup Akses Penuh (Tampil Layar Web Dalam Perbaikan)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Pesan Pemberitahuan Perbaikan untuk Pengunjung</label>
+              <textarea id="setMaintMessage" class="form-control" rows="2" placeholder="Contoh: Website sedang dalam perbaikan sistem dan update harga. Pemesanan sementara dinonaktifkan." required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Estimasi Selesai (Opsional)</label>
+              <input type="text" id="setMaintEstimate" class="form-control" placeholder="Contoh: Segera kembali normal / Pukul 13.00 WIB" />
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+              <button type="submit" class="btn btn-gold" style="flex:1;"><i class="fa-solid fa-cloud-arrow-up"></i> Simpan Pengaturan Maintenance ke Firebase</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OVERLAY FULL-SCREEN MAINTENANCE (MODE KUNCI PENUH) ==================== -->
+  <div class="maintenance-overlay" id="maintenanceOverlay" role="dialog" aria-modal="true" aria-labelledby="maintOverlayTitle">
+    <div class="maintenance-card">
+      <div class="maintenance-logo-ring">
+        <img src="images/logo-josjis.png" alt="Logo Ayam Potong JOSJIS" class="brand-logo-img" />
+      </div>
+      <div class="maintenance-icon-badge">
+        <i class="fa-solid fa-screwdriver-wrench"></i> MAINTENANCE / PERBAIKAN
+      </div>
+      <h2 id="maintOverlayTitle">Website Sedang Dalam Perbaikan</h2>
+      <p id="maintOverlayMessage">Website sedang dalam perbaikan dan pembaruan sistem. Pemesanan sementara dinonaktifkan, mohon tunggu beberapa saat.</p>
+      <div class="maintenance-meta-box">
+        <div><strong id="maintOverlayStore">Ayam Potong JOSJIS</strong></div>
+        <div style="margin-top:4px;">Estimasi: <strong id="maintOverlayEstimate">Segera kembali normal</strong></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+        <button type="button" class="btn btn-gold" onclick="App.refreshFromFirebase(true)">
+          <i class="fa-solid fa-arrows-rotate"></i> Cek Ulang Status Web
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="App.openAdminLoginModal()">
+          <i class="fa-solid fa-user-lock"></i> Login Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING WHATSAPP & FIQBOT AI ==================== -->
+  <div class="floating-stack">
+    <button class="fab-btn fab-ai" onclick="FiqBotAI.toggle()" title="Tanya FiqBot AI">
+      <i class="fa-solid fa-robot"></i>
+    </button>
+    <button id="fabWaBtn" class="fab-btn fab-wa js-order-btn" onclick="App.openWhatsAppPriceList()" title="Chat WhatsApp — Harga Terbaru">
+      <i class="fa-brands fa-whatsapp"></i>
+      <span class="fab-dot"></span>
+    </button>
+  </div>
+
+  <!-- ChatBot AI Window -->
+  <div class="chatbot-box" id="chatbotBox">
+    <div class="chat-head">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <div class="brand-logo-wrap" style="width:32px; height:32px; border-color:#111827;">
+          <img src="images/logo-josjis.png" alt="Logo" class="brand-logo-img" />
+        </div>
+        <div>
+          <strong style="display:block; font-size:0.88rem; line-height:1.1;">FiqBot AI — Ayam Potong JOSJIS</strong>
+          <span style="font-size:0.66rem;">Info Harga Live, Resep, Gizi & WA</span>
+        </div>
+      </div>
+      <button onclick="FiqBotAI.toggle()" style="background:none; border:none; color:#111827; font-size:1.1rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="msg-bubble bot">Halo, selamat datang di Ayam Potong JOSJIS (Lapak Ayam Potong Jossjiss) 🍗
+Kami khusus menjual Daging Ayam Potong Horen segar. Silakan tanya harga terbaru, resep masakan ayam, kandungan gizi, jam buka, atau klik tombol WhatsApp untuk memesan.</div>
+    </div>
+    <div class="chat-chips">
+      <button class="chat-chip" onclick="FiqBotAI.send('Harga terbaru hari ini')">💰 Harga Terbaru</button>
+      <button class="chat-chip" onclick="FiqBotAI.send('Resep ayam geprek & soto')">👨‍🍳 Resep Ayam</button>
+      <button class="chat-chip" onclick="FiqBotAI.send('Info gizi dada fillet')">💪 Gizi Fillet</button>
+      <button class="chat-chip" onclick="FiqBotAI.send('Apakah lapak buka atau libur hari ini')">⏰ Jam & Status</button>
+    </div>
+    <form class="chat-form" onsubmit="event.preventDefault(); FiqBotAI.send();">
+      <input type="text" id="chatInput" class="form-control" placeholder="Tanya harga, resep, atau gizi..." style="padding:8px 11px;" />
+      <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/firebase-sync.js"></script>
+  <script src="js/poster-gen.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

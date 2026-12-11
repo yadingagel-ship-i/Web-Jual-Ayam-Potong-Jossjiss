@@ -1,0 +1,12 @@
+PANDUAN OPSIONAL: BOT AUTO-REPLY WHATSAPP BISNIS 24 JAM
+=======================================================
+Website di GitHub Pages sudah otomatis membuka WhatsApp Bisnis dengan pesan harga terbaru & membuat gambar poster PNG daftar harga setiap kali Admin mengubah harga.
+
+Bila Anda ingin akun WhatsApp Bisnis membalas OTOMATIS 24 jam saat pelanggan mengetik "harga" langsung di WA (tersinkron dengan harga yang Anda ubah di Panel Admin Website):
+1. Hubungkan Website Admin ke Firebase Realtime Database (Tab: Akun WA Bisnis & Firebase/XAMPP).
+2. Install Node.js di komputer Anda.
+3. Buka file wa_auto_reply_bot.js lalu isi FIREBASE_DB_URL dengan URL Firebase Anda.
+4. Jalankan perintah di folder wa_bot_optional:
+   npm install
+   npm start
+5. Scan QR Code yang muncul di terminal menggunakan WhatsApp Bisnis Anda (Menu Perangkat Tertaut).
