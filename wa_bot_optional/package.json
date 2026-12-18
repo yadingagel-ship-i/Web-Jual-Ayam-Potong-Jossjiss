@@ -1,0 +1,13 @@
+{
+  "name": "barokah-jaya-wa-auto-price-bot",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp Auto-Reply Harga Terbaru Ayam Potong terhubung ke Firebase Admin Website",
+  "main": "wa_auto_reply_bot.js",
+  "scripts": {
+    "start": "node wa_auto_reply_bot.js"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.25.0"
+  }
+}
