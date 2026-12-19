@@ -96,6 +96,19 @@ const FirebaseDB = {
       state.store.stockAutoMode = "auto_close";
       needsSync = true;
     }
+    if (!["dark", "light", "gold", "emerald", "crimson"].includes(state.store.posterTheme)) {
+      state.store.posterTheme = "dark";
+    }
+    if (key === "ayah") {
+      if (typeof state.store.biometricEnabled !== "boolean") state.store.biometricEnabled = true;
+      state.store.biometricDevices = this.toArray(state.store.biometricDevices);
+      if (typeof state.store.adminUsername !== "string" || !state.store.adminUsername.trim()) {
+        state.store.adminUsername = DEFAULT_ADMIN.username;
+      }
+      if (typeof state.store.adminPasswordHash !== "string") state.store.adminPasswordHash = "";
+      if (typeof state.store.adminPasswordSalt !== "string") state.store.adminPasswordSalt = "";
+      if (typeof state.store.adminCredUpdatedAt !== "string") state.store.adminCredUpdatedAt = "";
+    }
 
     //* Patokan Google Maps tiap cabang (No. 121 untuk Ayah, No. 97 untuk Mbah)
     if (key === "ayah") {
@@ -181,6 +194,15 @@ const FirebaseDB = {
       ayah: ayahRes.status === "fulfilled" ? ayahRes.value : null,
       mbah: mbahRes.status === "fulfilled" ? mbahRes.value : null
     };
+  },
+
+  async fetchStoreOnly(branchKey = null) {
+    const key = (branchKey || this.activeBranch) === "mbah" ? "mbah" : "ayah";
+    const url = `${this.getStoreEndpoint(key)}?_t=${Date.now()}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return null;
+    const raw = await res.json();
+    return raw && typeof raw === "object" ? raw : null;
   },
 
   async patchStore(storeObj, branchKey = null) {

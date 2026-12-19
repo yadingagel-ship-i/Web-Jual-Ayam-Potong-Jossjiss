@@ -6,6 +6,490 @@
    - Laporan Pendapatan Omzet & Laba Bersih khusus Admin setelah Login
    - Grafik Harga 100% Sinkron Panel Admin & Tampilan Presisi HP
    ========================================================================== */
+/* ==========================================================================
+   ADMIN BIOMETRIC ENGINE (SIDIK JARI / FACE ID / WINDOWS HELLO — WEBAUTHN)
+   - Menggunakan standar resmi browser WebAuthn (PublicKeyCredential)
+   - Sidik jari diverifikasi langsung oleh chip keamanan HP/Laptop
+   - Metadata perangkat tersinkron dengan Firebase agar bisa dicabut kapan saja
+   ========================================================================== */
+/* ==========================================================================
+   ADMIN AUTH CRYPTO (SHA-256 + SALT — BEKERJA DI HTTPS, LOCALHOST & FILE://)
+   ========================================================================== */
+const AdminAuthCrypto = {
+  _sha256Fallback(ascii) {
+    const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    let result = "";
+    const words = [];
+    const asciiBitLength = ascii.length * 8;
+    const hash = [];
+    const k = [];
+    let primeCounter = 0;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += "\x80";
+    while ((ascii.length % 64) - 56) ascii += "\x00";
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      words[i >> 2] = (words[i >> 2] || 0) | (j << ((3 - (i % 4)) * 8));
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength | 0;
+    for (let j = 0; j < words.length; ) {
+      const w = words.slice(j, (j += 16));
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 =
+          hash[7] +
+          (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+          ((e & hash[5]) ^ (~e & hash[6])) +
+          k[i] +
+          (w[i] = i < 16 ? w[i] : (
+            w[i - 16] +
+            (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+            w[i - 7] +
+            (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        const temp2 =
+          (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+          ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? "0" : "") + b.toString(16);
+      }
+    }
+    return result;
+  },
+
+  utf8BytesToBinaryString(str) {
+    if (typeof TextEncoder !== "undefined") {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return bin;
+    }
+    return unescape(encodeURIComponent(str));
+  },
+
+  async sha256(str) {
+    const text = String(str || "");
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+      try {
+        const data = new TextEncoder().encode(text);
+        const buf = await window.crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (e) {}
+    }
+    return this._sha256Fallback(this.utf8BytesToBinaryString(text));
+  },
+
+  generateSalt() {
+    const arr = new Uint8Array(12);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.from(arr).map(b => b.toString(16).padStart(2, "0")).join("");
+  },
+
+  async hashPassword(password, salt) {
+    return this.sha256(`${salt}:${password}`);
+  }
+};
+
+const AdminBiometric = {
+  STORAGE_KEY: "josjis_admin_biometrics_v1",
+  AUTO_PROMPT_KEY: "josjis_admin_bio_autoprompt_v1",
+
+  bufToBase64Url(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  },
+
+  base64UrlToBuf(str) {
+    const pad = "=".repeat((4 - (str.length % 4)) % 4);
+    const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  },
+
+  detectDeviceLabel() {
+    const ua = navigator.userAgent || "";
+    if (/Android/i.test(ua)) return "HP Android Admin";
+    if (/iPhone/i.test(ua)) return "iPhone Admin";
+    if (/iPad/i.test(ua)) return "iPad Admin";
+    if (/Windows/i.test(ua)) return "Laptop Windows Admin";
+    if (/Macintosh|Mac OS/i.test(ua)) return "MacBook Admin";
+    return "Perangkat Admin";
+  },
+
+  getLocalCredentials() {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(x => x && x.id) : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  saveLocalCredentials(arr) {
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(Array.isArray(arr) ? arr : []));
+    } catch (e) {}
+  },
+
+  isAutoPromptEnabled() {
+    try {
+      return localStorage.getItem(this.AUTO_PROMPT_KEY) === "true";
+    } catch (e) {
+      return false;
+    }
+  },
+
+  setAutoPromptEnabled(val) {
+    try {
+      localStorage.setItem(this.AUTO_PROMPT_KEY, val ? "true" : "false");
+    } catch (e) {}
+  },
+
+  async checkSupport() {
+    if (!window.isSecureContext) {
+      return {
+        supported: false,
+        reason: "Halaman belum dibuka melalui HTTPS atau localhost. Buka lewat link website (GitHub Pages / HTTPS) agar sensor sidik jari aktif."
+      };
+    }
+    if (typeof window.PublicKeyCredential === "undefined" || !navigator.credentials) {
+      return {
+        supported: false,
+        reason: "Browser ini belum mendukung fitur sidik jari (WebAuthn). Gunakan Chrome, Edge, atau Safari versi terbaru."
+      };
+    }
+    try {
+      const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (!avail) {
+        return {
+          supported: false,
+          reason: "Sensor sidik jari / kunci layar biometrik belum aktif di perangkat ini. Pastikan Sidik Jari / Face ID / Windows Hello sudah diaktifkan di pengaturan perangkat."
+        };
+      }
+      return { supported: true, reason: "" };
+    } catch (e) {
+      return {
+        supported: false,
+        reason: "Tidak dapat memeriksa sensor sidik jari perangkat ini."
+      };
+    }
+  },
+
+  async register(deviceName) {
+    const check = await this.checkSupport();
+    if (!check.supported) throw new Error(check.reason);
+
+    const challenge = new Uint8Array(32);
+    crypto.getRandomValues(challenge);
+    const userId = new Uint8Array(16);
+    crypto.getRandomValues(userId);
+
+    const cleanName = (deviceName || "").trim() || this.detectDeviceLabel();
+    const existing = this.getLocalCredentials();
+    const excludeCredentials = existing.map(c => ({
+      id: this.base64UrlToBuf(c.id),
+      type: "public-key",
+      transports: ["internal"]
+    }));
+
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "Panel Admin Ayam Potong JOSJIS" },
+        user: {
+          id: userId,
+          name: `${App.getAdminUsername()}_${Date.now()}`,
+          displayName: `${App.getAdminUsername()} (${cleanName})`
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 }
+        ],
+        excludeCredentials,
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+          residentKey: "preferred"
+        },
+        timeout: 60000,
+        attestation: "none"
+      }
+    });
+
+    if (!cred || !cred.rawId) {
+      throw new Error("Pendaftaran sidik jari dibatalkan.");
+    }
+
+    const credId = this.bufToBase64Url(cred.rawId);
+    const record = {
+      id: credId,
+      deviceName: cleanName,
+      registeredAt: App.formatNowWIB(),
+      host: window.location.hostname || "localhost",
+      username: App.getAdminUsername()
+    };
+
+    const next = [record, ...existing.filter(x => x.id !== credId)];
+    this.saveLocalCredentials(next);
+    return record;
+  },
+
+  async verify(allowedIds = null) {
+    const check = await this.checkSupport();
+    if (!check.supported) throw new Error(check.reason);
+
+    let localCreds = this.getLocalCredentials();
+    if (Array.isArray(allowedIds)) {
+      const allowedSet = new Set(allowedIds);
+      localCreds = localCreds.filter(c => allowedSet.has(c.id));
+    }
+    if (!localCreds.length) {
+      throw new Error("Belum ada sidik jari aktif yang terdaftar di perangkat ini.");
+    }
+
+    const challenge = new Uint8Array(32);
+    crypto.getRandomValues(challenge);
+
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: localCreds.map(c => ({
+          id: this.base64UrlToBuf(c.id),
+          type: "public-key",
+          transports: ["internal"]
+        })),
+        userVerification: "required",
+        timeout: 60000
+      }
+    });
+
+    if (!assertion || !assertion.rawId) {
+      throw new Error("Verifikasi sidik jari gagal atau dibatalkan.");
+    }
+    const matchedId = this.bufToBase64Url(assertion.rawId);
+    return localCreds.find(c => c.id === matchedId) || localCreds[0];
+  }
+};
+
+/* ==========================================================================
+   PWA MANAGER — REGISTRASI SERVICE WORKER & INSTALL APLIKASI (ANDROID & iOS)
+   ========================================================================== */
+const PWAManager = {
+  deferredPrompt: null,
+  DISMISS_KEY: "josjis_pwa_banner_dismissed_v2",
+
+  isStandalone() {
+    return (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+  },
+
+  isIOS() {
+    const ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  },
+
+  isDismissed() {
+    try {
+      const ts = Number(localStorage.getItem(this.DISMISS_KEY) || 0);
+      //* Jika ditutup, tidak munculkan banner atas selama 12 jam (tombol di navbar, hero & pop-up tetap tersedia)
+      return ts > 0 && (Date.now() - ts) < 12 * 60 * 60 * 1000;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  markDismissed() {
+    try {
+      localStorage.setItem(this.DISMISS_KEY, String(Date.now()));
+    } catch (e) {}
+  },
+
+  syncNetworkBanner() {
+    const bar = document.getElementById("offlineNoticeBanner");
+    if (bar) bar.classList.toggle("show", navigator.onLine === false);
+  },
+
+  init() {
+    this.registerServiceWorker();
+    this.syncNetworkBanner();
+    window.addEventListener("offline", () => {
+      this.syncNetworkBanner();
+      if (typeof App !== "undefined") {
+        App.showToast("Koneksi internet terputus. Info alamat & telepon kedua lapak tetap tersedia di halaman Offline.", "info");
+      }
+    });
+    window.addEventListener("online", () => {
+      this.syncNetworkBanner();
+      if (typeof App !== "undefined") {
+        App.showToast("Koneksi internet tersambung kembali. Memuat harga terbaru...", "ok");
+        App.refreshFromFirebase(false);
+      }
+    });
+
+    if (this.isStandalone()) {
+      this.hideInstallUI();
+      return;
+    }
+
+    //* Langsung tampilkan indikator & tombol Install Aplikasi sejak awal agar semua pengunjung tahu website bisa diinstal
+    this.showInstallUI(this.isIOS(), false);
+
+    //* Android / Chrome / Edge Desktop native 1-klik install prompt
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      this.deferredPrompt = e;
+      this.showInstallUI(false, true);
+    });
+
+    window.addEventListener("appinstalled", () => {
+      this.deferredPrompt = null;
+      this.hideInstallUI();
+      if (typeof App !== "undefined") {
+        App.closeModal("iosInstallModal");
+        App.showToast("Aplikasi Ayam Potong JOSJIS berhasil dipasang di layar utama HP Anda.");
+      }
+    });
+  },
+
+  registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const okOrigin =
+      window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    if (!okOrigin) return;
+
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./service-worker.js", { scope: "./" })
+        .then((reg) => {
+          reg.addEventListener("updatefound", () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                newWorker.postMessage({ type: "SKIP_WAITING" });
+              }
+            });
+          });
+        })
+        .catch(() => {});
+    });
+  },
+
+  showInstallUI(isIosMode = false, nativeReady = false) {
+    if (this.isStandalone()) return;
+    const navBtn = document.getElementById("navInstallPwaBtn");
+    const navLbl = document.getElementById("navInstallPwaLabel");
+    const heroBtn = document.getElementById("heroInstallPwaBtn");
+    const branchPromo = document.getElementById("branchPwaPromo");
+    const branchBtn = document.getElementById("branchPwaInstallBtn");
+    const banner = document.getElementById("pwaInstallBanner");
+    const subTxt = document.getElementById("pwaInstallSubText");
+    const actBtn = document.getElementById("pwaBannerActionBtn");
+    const directBox = document.getElementById("pwaDirectReadyBox");
+
+    if (navBtn) navBtn.style.display = "inline-flex";
+    if (navLbl) navLbl.textContent = window.innerWidth <= 860 ? "App" : "Install App";
+    if (heroBtn) heroBtn.style.display = "inline-flex";
+    if (branchPromo) branchPromo.style.display = "flex";
+    if (directBox) directBox.style.display = nativeReady ? "block" : "none";
+
+    if (nativeReady) {
+      if (subTxt) subTxt.textContent = "Siap dipasang 1 klik langsung ke layar utama HP Anda — cek harga ayam harian jadi super cepat!";
+      if (actBtn) actBtn.innerHTML = '<i class="fa-solid fa-download"></i> Install Sekarang';
+      if (branchBtn) branchBtn.innerHTML = '<i class="fa-solid fa-download"></i> Install Sekarang (1 Klik)';
+    } else if (isIosMode) {
+      if (subTxt) subTxt.textContent = "Bisa dipasang di layar utama iPhone tanpa App Store. Klik tombol untuk melihat panduan 3 langkah.";
+      if (actBtn) actBtn.innerHTML = '<i class="fa-solid fa-arrow-up-from-bracket"></i> Cara Pasang iPhone';
+      if (branchBtn) branchBtn.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i> Cara Pasang di iPhone';
+    } else {
+      if (subTxt) subTxt.textContent = "Simpan ke layar utama Android & iPhone (tanpa Play Store) agar buka katalog harga cukup 1 sentuhan.";
+      if (actBtn) actBtn.innerHTML = '<i class="fa-solid fa-download"></i> Install Aplikasi';
+      if (branchBtn) branchBtn.innerHTML = '<i class="fa-solid fa-download"></i> Install Aplikasi HP';
+    }
+
+    if (banner) {
+      banner.classList.toggle("show", !this.isDismissed());
+    }
+  },
+
+  hideInstallUI() {
+    const navBtn = document.getElementById("navInstallPwaBtn");
+    const heroBtn = document.getElementById("heroInstallPwaBtn");
+    const branchPromo = document.getElementById("branchPwaPromo");
+    const banner = document.getElementById("pwaInstallBanner");
+    if (navBtn) navBtn.style.display = "none";
+    if (heroBtn) heroBtn.style.display = "none";
+    if (branchPromo) branchPromo.style.display = "none";
+    if (banner) banner.classList.remove("show");
+  },
+
+  async triggerNativePrompt() {
+    if (!this.deferredPrompt) return false;
+    try {
+      this.deferredPrompt.prompt();
+      const choice = await this.deferredPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        this.hideInstallUI();
+        App.closeModal("iosInstallModal");
+      }
+      this.deferredPrompt = null;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async promptInstall() {
+    if (this.isStandalone()) {
+      App.showToast("Aplikasi Ayam JOSJIS sudah terpasang dan aktif di HP Anda.", "info");
+      return;
+    }
+
+    //* Jika browser mendukung prompt install langsung (Android Chrome / Edge), langsung jalankan 1 klik!
+    if (this.deferredPrompt) {
+      const triggered = await this.triggerNativePrompt();
+      if (triggered) return;
+    }
+
+    //* Jika tidak (mis. iPhone Safari, Mi Browser, atau dibuka dari dalam WhatsApp), tampilkan panduan visual Android/iPhone
+    App.switchPwaGuideTab(this.isIOS() ? "ios" : "android");
+    App.openModal("iosInstallModal");
+  }
+};
+
 const App = {
   activeBranch: "ayah", //* "ayah" (JOSJIS No. 121 - Lengkap) | "mbah" (Bu Imam No. 97 - Khusus Telepon)
   hasChosenBranch: false,
@@ -26,6 +510,8 @@ const App = {
   tickerPaused: false,
   marketChart: null,
   revenueChart: null,
+  _waLockUntil: 0,
+  _lastWaOpenAt: 0,
 
   //* Cek apakah lapak yang sedang aktif adalah mode Khusus Telepon (Lapak Mbah)
   isPhoneOnlyBranch() {
@@ -39,16 +525,77 @@ const App = {
     return `tel:${raw}`;
   },
 
-  handleCallLinkClick(e) {
+  isStoreClosedNow() {
+    return this.getOperationalStatus().code !== "open";
+  },
+
+  //* Kunci Chat WA & Telepon saat Maintenance ATAU saat Lapak Tutup / Tutup Libur (waktu istirahat penjual)
+  isContactBlocked() {
+    return this.isPurchaseBlocked() || this.isStoreClosedNow();
+  },
+
+  notifyContactBlocked() {
     if (this.isPurchaseBlocked()) {
+      return this.notifyMaintenanceBlocked();
+    }
+    const op = this.getOperationalStatus();
+    const hours = this.state?.store?.hours || "06.00 – 11.00 WIB";
+    const msg = op.code === "holiday"
+      ? "Mohon maaf, lapak sedang TUTUP LIBUR. Chat WA & Telepon sementara dinonaktifkan untuk menghormati waktu istirahat penjual."
+      : `Mohon maaf, lapak sedang TUTUP (waktu istirahat penjual). Chat WA & Telepon aktif kembali saat jam buka (${hours}).`;
+    this.showToast(msg, "err");
+    return msg;
+  },
+
+  //* Terapkan penguncian visual & blokir tautan tel: pada semua tombol Chat WA & Telepon saat lapak tutup
+  applyContactLockUI() {
+    const closedNow = this.isStoreClosedNow();
+    const contactLocked = this.isContactBlocked();
+    const telHref = this.getTelHref();
+
+    document.querySelectorAll(".js-contact-btn").forEach(el => {
+      el.classList.toggle("closed-locked", contactLocked);
+      el.setAttribute("aria-disabled", contactLocked ? "true" : "false");
+    });
+
+    document.querySelectorAll(".js-call-link").forEach(a => {
+      a.setAttribute("href", contactLocked ? "#lapak-tutup" : telHref);
+    });
+    const locTel = document.getElementById("locTelLink");
+    if (locTel) {
+      locTel.setAttribute("href", contactLocked ? "#lapak-tutup" : telHref);
+    }
+
+    const op = this.getOperationalStatus();
+    const hours = this.state?.store?.hours || "06.00 – 11.00 WIB";
+    const alertHtml = op.code === "holiday"
+      ? `<strong>Lapak Sedang Tutup Libur:</strong> Layanan Chat WA &amp; Telepon sementara dinonaktifkan agar tidak mengganggu waktu istirahat penjual.`
+      : `<strong>Lapak Sedang Tutup:</strong> Layanan Chat WA &amp; Telepon sementara dinonaktifkan agar tidak mengganggu waktu istirahat penjual. Aktif kembali saat jam buka (${hours}).`;
+
+    ["detClosedAlert", "cartClosedAlert"].forEach(id => {
+      const box = document.getElementById(id);
+      if (box) box.classList.toggle("show", closedNow);
+    });
+    ["detClosedAlertText", "cartClosedAlertText"].forEach(id => {
+      const txt = document.getElementById(id);
+      if (txt) txt.innerHTML = alertHtml;
+    });
+  },
+
+  handleCallLinkClick(e) {
+    if (this.isContactBlocked()) {
       if (e) e.preventDefault();
-      this.notifyMaintenanceBlocked();
+      this.notifyContactBlocked();
       return false;
     }
     return true;
   },
 
   copyActivePhone() {
+    if (this.isContactBlocked()) {
+      this.notifyContactBlocked();
+      return;
+    }
     const raw = String(this.state?.store?.phoneDisplay || "").replace(/[^0-9+]/g, "");
     if (navigator.clipboard && raw) {
       navigator.clipboard.writeText(raw).catch(() => {});
@@ -66,6 +613,7 @@ const App = {
 
     this.populateSelects();
     this.startClock();
+    PWAManager.init();
     this.setupMobileNavHighlight();
     this.renderAll();
     this.initMarketChart();
@@ -98,6 +646,7 @@ const App = {
       this.renderAll();
       this.updateMarketChart();
       this.updateBranchSelectorCards();
+      this.saveOfflineContactsSnapshot();
       if (this.isAdmin && document.getElementById("adminPanelModal")?.classList.contains("open")) {
         this.renderAdminPanel();
       }
@@ -349,14 +898,24 @@ const App = {
       }
     });
 
-    // 2. Banner Tutup Libur di bagian atas
+    // 2. Banner Tutup Libur & Banner Waktu Istirahat Penjual di bagian atas
     const hBanner = document.getElementById("holidayBanner");
     const hBannerTxt = document.getElementById("holidayBannerText");
     if (hBanner) {
       hBanner.classList.toggle("show", op.code === "holiday");
     }
     if (hBannerTxt) {
-      hBannerTxt.textContent = s.holidayNote || "Lapak sedang tutup libur hari ini.";
+      const baseNote = s.holidayNote || "Lapak sedang tutup libur hari ini.";
+      hBannerTxt.textContent = `${baseNote} • Layanan Chat WA & Telepon sementara dinonaktifkan untuk waktu istirahat penjual.`;
+    }
+
+    const cBanner = document.getElementById("closedRestBanner");
+    const cBannerTxt = document.getElementById("closedRestBannerText");
+    if (cBanner) {
+      cBanner.classList.toggle("show", op.code === "closed");
+    }
+    if (cBannerTxt) {
+      cBannerTxt.textContent = `Mohon maaf, lapak sedang tutup (waktu istirahat penjual). Layanan Chat WA & Telepon sementara dinonaktifkan hingga jam buka (${s.hours || "06.00 – 11.00 WIB"}).`;
     }
 
     // 3. Hero status badge (Gambar 3)
@@ -381,7 +940,10 @@ const App = {
     if (this._lastOpCode && this._lastOpCode !== op.code && (s.stockAutoMode || "auto_close") === "auto_close") {
       this._lastOpCode = op.code;
       this.renderGallery();
-      PricePosterEngine.renderAllPosters();
+      if (this.state?.store?.posterTheme && PricePosterEngine.THEMES[this.state.store.posterTheme]) {
+      PricePosterEngine.theme = this.state.store.posterTheme;
+    }
+    PricePosterEngine.renderAllPosters();
     } else {
       this._lastOpCode = op.code;
     }
@@ -408,6 +970,9 @@ const App = {
         footerHours.textContent = `Jam Operasional: ${s.hours} • Status Saat Ini: ${op.label}`;
       }
     }
+
+    //* Sinkronkan penguncian tombol Chat WA & Telepon otomatis sesuai status buka/tutup
+    this.applyContactLockUI();
   },
 
   // =========================================================================
@@ -480,6 +1045,7 @@ const App = {
       tabBadge.textContent = active ? "ON" : "OFF";
       tabBadge.className = active ? "badge badge-red" : "badge badge-green";
     }
+    this.applyContactLockUI();
   },
 
   renderMaintenanceAdminUI() {
@@ -786,10 +1352,10 @@ const App = {
       PricePosterEngine.loadedSrc = logoSrc;
     }
 
-    const telHref = this.getTelHref(s);
+    const safeTelHref = this.isContactBlocked() ? "#lapak-tutup" : this.getTelHref(s);
     const tel = document.getElementById("locTelLink");
-    if (tel) tel.href = telHref;
-    document.querySelectorAll(".js-call-link").forEach(a => a.setAttribute("href", telHref));
+    if (tel) tel.setAttribute("href", safeTelHref);
+    document.querySelectorAll(".js-call-link").forEach(a => a.setAttribute("href", safeTelHref));
 
     const mLink = document.getElementById("locMapsLink");
     if (mLink && s.mapsLink) mLink.href = s.mapsLink;
@@ -819,7 +1385,6 @@ const App = {
 
     show("navWaBtn", !isMbah, "inline-flex");
     show("navCallBtn", isMbah, "inline-flex");
-    show("navMenuUlasan", !isMbah, "inline-block");
     show("mobNavUlasan", !isMbah, "flex");
 
     const navCartLabel = document.getElementById("navCartLabel");
@@ -889,7 +1454,7 @@ const App = {
     const locTel = document.getElementById("locTelLink");
     const locTelTxt = document.getElementById("locTelBtnText");
     if (locTel) {
-      locTel.className = isMbah ? "btn btn-call js-order-btn" : "btn btn-gold js-order-btn";
+      locTel.className = isMbah ? "btn btn-call js-order-btn js-contact-btn js-call-link" : "btn btn-gold js-order-btn js-contact-btn js-call-link";
     }
     if (locTelTxt) locTelTxt.textContent = isMbah ? "Telepon Langsung" : "Telepon";
 
@@ -967,7 +1532,7 @@ const App = {
 
       const addBtnHtml = isAvail
         ? (isMbah
-            ? `<a href="${telHref}" class="btn btn-call btn-sm js-order-btn js-call-link" onclick="event.stopPropagation(); return App.handleCallLinkClick(event);">
+            ? `<a href="${telHref}" class="btn btn-call btn-sm js-order-btn js-contact-btn js-call-link" onclick="event.stopPropagation(); return App.handleCallLinkClick(event);">
                  <i class="fa-solid fa-phone"></i> Telepon
                </a>
                <button type="button" class="btn btn-gold btn-sm js-order-btn" onclick="event.stopPropagation(); App.quickAddToCart('${p.id}')">
@@ -1366,29 +1931,79 @@ const App = {
     this.applyMaintenanceUI();
   },
 
+  //* Mencegah WhatsApp salah mendeteksi angka harga jutaan / kode INV sebagai tautan nomor telepon hijau
+  safeWaNumberText(str) {
+    return String(str || "").replace(/([0-9])([.-])([0-9])/g, "$1\u200B$2$3");
+  },
+
+  //* Helper terpusat untuk membuka WhatsApp bersih (anti klik ganda & anti menumpuk 2 pesan dalam 1 chat)
+  openCleanWhatsApp(waNumber, msg = "") {
+    const cleanPhone = String(waNumber || "").replace(/[^0-9]/g, "");
+    const cleanMsg = String(msg || "").trim();
+    const url = cleanMsg
+      ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(cleanMsg)}`
+      : `https://api.whatsapp.com/send?phone=${cleanPhone}`;
+
+    if (cleanMsg && navigator.clipboard) {
+      navigator.clipboard.writeText(cleanMsg).catch(() => {});
+    }
+
+    const now = Date.now();
+    const recentlyOpened = this._lastWaOpenAt && (now - this._lastWaOpenAt < 180000);
+    this._lastWaOpenAt = now;
+
+    window.open(url, "josjis_wa_window");
+    if (recentlyOpened && cleanMsg) {
+      setTimeout(() => {
+        this.showToast("Tips WA: Jika masih ada sisa teks lama di kolom chat WA, hapus dulu agar pesan tidak menumpuk.", "info");
+      }, 900);
+    }
+  },
+
   buildCartCheckoutWAText(selectedItems, receiptNo, buyerNameRaw = "", noteRaw = "") {
     const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const lapakLabel = PricePosterEngine.getLapakAddressLine(this.state.store).split("•")[0].trim();
+    const safeInv = this.safeWaNumberText(receiptNo);
     const buyerLine = buyerNameRaw ? `• Nama Pembeli: *${buyerNameRaw}*\n` : "";
     const noteLine = noteRaw ? `• Catatan: ${noteRaw}\n` : "";
 
     const lines = selectedItems.map((it, idx) =>
-      `${idx + 1}. *${it.product.name}* (${it.product.code}) — *${it.qty} kg* x ${this.fmtRp(it.price)}/kg (Potongan: ${it.cut}) = *${this.fmtRp(it.subtotal)}*`
+      `${idx + 1}. *${it.product.name}* (${it.product.code})\n   ${it.qty} kg x ${this.safeWaNumberText(this.fmtRp(it.price))}/kg • ${it.cut} = *${this.safeWaNumberText(this.fmtRp(it.subtotal))}*`
     ).join("\n");
 
     const totalKg = Math.round(selectedItems.reduce((s, it) => s + it.qty, 0) * 10) / 10;
     const grandTotal = selectedItems.reduce((s, it) => s + it.subtotal, 0);
 
-    return `Halo *${this.state.store.name}* (${lapakLabel}).\nSaya ingin memesan beberapa potongan daging ayam potong horen melalui keranjang website dengan *Harga Terbaru Hari Ini* (${today}):\n\n• No. Struk Masuk: *${receiptNo}*\n${buyerLine}*Daftar Pesanan (${selectedItems.length} Jenis • ${totalKg} kg):*\n${lines}\n\n• *Total Pembayaran: ${this.fmtRp(grandTotal)}*\n${noteLine}• Pengambilan: Datang langsung ke Lapak (Mohon maaf, tidak menerima pengiriman)\n\nSaya akan datang langsung ke lapak untuk pengambilan. Mohon konfirmasi pesanan dan struk pembeliannya ya. Terima kasih.`;
+    return [
+      `Halo *${this.state.store.name}* (${lapakLabel}).`,
+      `Saya ingin memesan daging ayam potong horen melalui website dengan *Harga Terbaru Hari Ini* (${today}):`,
+      ``,
+      `• No. Struk Masuk: *${safeInv}*`,
+      buyerLine ? buyerLine.trimEnd() : null,
+      `• Total Item: *${selectedItems.length} Jenis (${totalKg} kg)*`,
+      ``,
+      lines,
+      ``,
+      `• Total Harga: *${this.safeWaNumberText(this.fmtRp(grandTotal))}*`,
+      noteLine ? noteLine.trimEnd() : null,
+      `• Status Web: Aktif`,
+      `• Pengambilan: Datang langsung ke Lapak (Mohon maaf, tidak menerima pengiriman)`,
+      ``,
+      `Saya akan datang langsung ke lapak untuk pengambilan. Mohon info konfirmasi pesanan dan struk pembeliannya ya. Terima kasih.`
+    ].filter(line => line !== null).join("\n");
   },
 
   async checkoutCartViaWA() {
-    if (this.isPurchaseBlocked()) { this.notifyMaintenanceBlocked(); return; }
+    if (this.isContactBlocked()) { this.notifyContactBlocked(); return; }
+    if (Date.now() < this._waLockUntil) return;
+
     const selectedItems = this.getResolvedCartItems().filter(x => x.selected && x.isAvail);
     if (!selectedItems.length) {
       this.showToast("Centang minimal 1 produk ayam yang tersedia untuk di-checkout.", "err");
       return;
     }
+
+    this._waLockUntil = Date.now() + 2500;
 
     const buyerNameRaw = (document.getElementById("cartBuyerName")?.value || "").trim();
     const buyerWaRaw = (document.getElementById("cartBuyerWa")?.value || "").trim();
@@ -1430,7 +2045,7 @@ const App = {
     FirebaseDB.saveReceipts(this.state.receipts).catch(() => {});
 
     const msg = this.buildCartCheckoutWAText(selectedItems, receiptNo, buyerNameRaw, noteRaw);
-    window.open(`https://wa.me/${this.state.store.waNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    this.openCleanWhatsApp(this.state.store.waNumber, msg);
 
     // Hapus item yang sudah di-checkout dari keranjang (item tidak dicentang tetap aman di keranjang)
     const checkedKeys = new Set(selectedItems.map(x => x.key));
@@ -1506,25 +2121,42 @@ const App = {
   // =========================================================================
   buildSingleProductWAText(p, qty = 1, cut = "Sesuai Standar", receiptNo = "", buyerName = "") {
     const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    const totalHarga = this.fmtRp(p.price * qty);
+    const safePrice = this.safeWaNumberText(this.fmtRp(p.price));
+    const safeTotal = this.safeWaNumberText(this.fmtRp(p.price * qty));
+    const safeInv = receiptNo ? this.safeWaNumberText(receiptNo) : "";
     const statusWeb = (this.isProductAvailableNow(p) && !this.isMaintenanceActive()) ? "Aktif" : "Tidak Aktif";
-    const strukLine = receiptNo ? `• No. Struk Masuk: *${receiptNo}*\n` : "";
-    const buyerLine = buyerName ? `• Nama Pembeli: *${buyerName}*\n` : "";
-    return `Halo *${this.state.store.name}* (Lapak ${this.state.store.lapakName || this.state.store.name}).\nSaya ingin memesan daging ayam potong horen melalui website dengan *Harga Terbaru Hari Ini* (${today}):\n\n${strukLine}${buyerLine}• Produk: *${p.name}* (${p.code})\n• Harga Terbaru: *${this.fmtRp(p.price)} / kg*\n• Jumlah Pesanan: *${qty} kg*\n• Potongan: ${cut}\n• Harga: *${totalHarga}*\n• Status Web: ${statusWeb}\n• Pengambilan: Datang langsung ke Lapak (Mohon maaf, tidak menerima pengiriman)\n\nSaya akan datang langsung ke lapak untuk pengambilan. Mohon info konfirmasi pesanan dan struk pembeliannya ya. Terima kasih.`;
+
+    return [
+      `Halo *${this.state.store.name}* (Lapak ${this.state.store.lapakName || this.state.store.name}).`,
+      `Saya ingin memesan daging ayam potong horen melalui website dengan *Harga Terbaru Hari Ini* (${today}):`,
+      ``,
+      safeInv ? `• No. Struk Masuk: *${safeInv}*` : null,
+      buyerName ? `• Nama Pembeli: *${buyerName}*` : null,
+      `• Produk: *${p.name}* (${p.code})`,
+      `• Harga Terbaru: *${safePrice} / kg*`,
+      `• Jumlah Pesanan: *${qty} kg*`,
+      `• Potongan: ${cut}`,
+      `• Harga: *${safeTotal}*`,
+      `• Status Web: ${statusWeb}`,
+      `• Pengambilan: Datang langsung ke Lapak (Mohon maaf, tidak menerima pengiriman)`,
+      ``,
+      `Saya akan datang langsung ke lapak untuk pengambilan. Mohon info konfirmasi pesanan dan struk pembeliannya ya. Terima kasih.`
+    ].filter(line => line !== null).join("\n");
   },
 
+  //* Fokus ke Poster Harga (tidak lagi mengirim daftar teks 12 item yang panjang di chat WA)
   buildDailyPriceListText() {
-    const today = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    const lines = this.state.products.map((p, i) =>
-      `${i + 1}. *${p.name}* — *${this.fmtRp(p.price)}/kg* (${this.isProductAvailableNow(p) ? 'Tersedia' : 'Habis'})`
-    ).join("\n");
-    return `Halo *${this.state.store.name}*.\nBerikut *Daftar Harga Ayam Potong Horen Terbaru Hari Ini* (${today}) dari website:\n\n${lines}\n\nCatatan: Mohon maaf tidak menerima pengiriman, pembeli datang langsung ke lapak.\nSaya ingin memesan atau tanya info lebih lanjut mengenai daging ayam potong di atas. Terima kasih.`;
+    return "";
   },
 
   async orderDetailViaWA() {
-    if (this.isPurchaseBlocked()) { this.notifyMaintenanceBlocked(); return; }
+    if (this.isContactBlocked()) { this.notifyContactBlocked(); return; }
+    if (Date.now() < this._waLockUntil) return;
+
     const p = this.state.products.find(x => x.id === this.currentDetailProductId);
     if (!p) return;
+
+    this._waLockUntil = Date.now() + 2500;
     const qty = Math.max(0.5, Number(document.getElementById("detOrderQty")?.value) || 1);
     const cut = document.getElementById("detOrderCut")?.value || "Sesuai Standar";
     const buyerNameRaw = (document.getElementById("detBuyerName")?.value || "").trim();
@@ -1568,20 +2200,20 @@ const App = {
     FirebaseDB.saveReceipts(this.state.receipts).catch(() => {});
 
     const msg = this.buildSingleProductWAText(p, qty, cut, receiptNo, buyerNameRaw);
-    window.open(`https://wa.me/${this.state.store.waNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    this.openCleanWhatsApp(this.state.store.waNumber, msg);
+    this.closeModal("productDetailModal");
     this.showToast(`Pesanan tercatat (${receiptNo}) & WhatsApp terbuka.`);
   },
 
   shareDetailCardWA() {
-    if (this.isPurchaseBlocked()) { this.notifyMaintenanceBlocked(); return; }
+    if (this.isContactBlocked()) { this.notifyContactBlocked(); return; }
     if (!this.currentDetailProductId) return;
     PricePosterEngine.shareSingleProductCardToWA(this.currentDetailProductId);
   },
 
   openWhatsAppPriceList() {
-    if (this.isPurchaseBlocked()) { this.notifyMaintenanceBlocked(); return; }
-    const msg = this.buildDailyPriceListText();
-    window.open(`https://wa.me/${this.state.store.waNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    if (this.isContactBlocked()) { this.notifyContactBlocked(); return; }
+    this.openCleanWhatsApp(this.state.store.waNumber, "");
   },
 
   copyDailyPriceText() {
@@ -1717,11 +2349,324 @@ const App = {
     }
   },
 
-  openAdminLoginModal() {
+  async openAdminLoginModal() {
     if (this.isAdmin) { this.openAdminPanel(); return; }
     document.getElementById("admUsername").value = "";
     document.getElementById("admPass").value = "";
     this.openModal("adminLoginModal");
+    const canAuto = await this.updateBiometricLoginModalUI();
+    if (canAuto && AdminBiometric.isAutoPromptEnabled()) {
+      setTimeout(() => {
+        if (!this.isAdmin && document.getElementById("adminLoginModal")?.classList.contains("open")) {
+          this.loginWithBiometric();
+        }
+      }, 220);
+    }
+  },
+
+  getMasterBiometricConfig() {
+    const ayahStore = this.branches?.ayah?.store || this.state?.store || DEFAULT_STORE;
+    return {
+      enabled: ayahStore.biometricEnabled !== false,
+      devices: Array.isArray(ayahStore.biometricDevices) ? ayahStore.biometricDevices : []
+    };
+  },
+
+  getActiveLocalBiometrics() {
+    const cfg = this.getMasterBiometricConfig();
+    const localCreds = AdminBiometric.getLocalCredentials();
+    if (!cfg.enabled) return [];
+    if (cfg.devices.length > 0) {
+      const remoteIds = new Set(cfg.devices.map(d => d.id));
+      return localCreds.filter(c => remoteIds.has(c.id));
+    }
+    return localCreds;
+  },
+
+  async updateBiometricLoginModalUI() {
+    const box = document.getElementById("admBioLoginBox");
+    const sub = document.getElementById("admBioLoginSub");
+    const hint = document.getElementById("admBioSetupHint");
+    const hintTxt = document.getElementById("admBioSetupHintText");
+    if (!box || !hint) return false;
+
+    const cfg = this.getMasterBiometricConfig();
+    const support = await AdminBiometric.checkSupport();
+    const validCreds = this.getActiveLocalBiometrics();
+
+    if (support.supported && cfg.enabled && validCreds.length > 0) {
+      box.style.display = "block";
+      hint.style.display = "none";
+      if (sub) {
+        sub.textContent = `Perangkat terdaftar: ${validCreds[0].deviceName} — 1 sentuhan langsung masuk Panel Admin.`;
+      }
+      return true;
+    }
+
+    box.style.display = "none";
+    hint.style.display = "flex";
+    if (hintTxt) {
+      if (!support.supported) {
+        hintTxt.innerHTML = `<strong>Sidik Jari:</strong> ${support.reason}`;
+      } else if (!cfg.enabled) {
+        hintTxt.innerHTML = `Login sidik jari sedang dinonaktifkan di Panel Admin. Masuk dengan password untuk mengaktifkannya kembali.`;
+      } else {
+        hintTxt.innerHTML = `Sidik jari belum terdaftar di perangkat ini. Masuk dengan password lalu daftarkan di <strong>Panel Admin → Tab Sidik Jari</strong>.`;
+      }
+    }
+    return false;
+  },
+
+  async loginWithBiometric() {
+    const btn = document.getElementById("btnAdminBiometricLogin");
+    const prevHtml = btn ? btn.innerHTML : "";
+    try {
+      const cfg = this.getMasterBiometricConfig();
+      if (!cfg.enabled) {
+        this.showToast("Login sidik jari sedang dinonaktifkan dari Panel Admin.", "err");
+        return;
+      }
+      const allowedIds = cfg.devices.length > 0 ? cfg.devices.map(d => d.id) : null;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memindai Sidik Jari...';
+      }
+      const matched = await AdminBiometric.verify(allowedIds);
+      this.isAdmin = true;
+      this.closeModal("adminLoginModal");
+      this.renderReviews();
+      this.updateAdminButtonUI();
+      this.applyMaintenanceUI();
+      this.openAdminPanel();
+      this.showToast(`Login sidik jari berhasil (${matched.deviceName}). Selamat datang, ${this.getAdminUsername()}.`);
+    } catch (err) {
+      const msg = err?.name === "NotAllowedError"
+        ? "Scan sidik jari dibatalkan atau tidak cocok. Silakan coba lagi atau masuk dengan password."
+        : (err?.message || "Verifikasi sidik jari gagal.");
+      this.showToast(msg, "err");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml || '<i class="fa-solid fa-fingerprint" style="font-size:1.3rem;"></i> <span>Masuk Cepat dengan Sidik Jari</span>';
+      }
+    }
+  },
+
+  async syncBiometricConfigToFirebase(enabled, devices) {
+    if (this.branches?.ayah?.store) {
+      this.branches.ayah.store.biometricEnabled = enabled;
+      this.branches.ayah.store.biometricDevices = devices;
+    }
+    if (this.activeBranch === "ayah" && this.state?.store) {
+      this.state.store.biometricEnabled = enabled;
+      this.state.store.biometricDevices = devices;
+    }
+    await FirebaseDB.patchStore({ biometricEnabled: enabled, biometricDevices: devices }, "ayah");
+  },
+
+  async renderBiometricAdminUI() {
+    const cfg = this.getMasterBiometricConfig();
+    const localCreds = AdminBiometric.getLocalCredentials();
+    const localIds = new Set(localCreds.map(c => c.id));
+    const support = await AdminBiometric.checkSupport();
+
+    // Gabungkan daftar perangkat dari Firebase & lokal agar akurat
+    const mergedMap = new Map();
+    cfg.devices.forEach(d => mergedMap.set(d.id, d));
+    localCreds.forEach(c => {
+      if (!mergedMap.has(c.id)) mergedMap.set(c.id, c);
+    });
+    const allDevices = Array.from(mergedMap.values());
+    const activeOnThisDevice = this.getActiveLocalBiometrics().length > 0;
+
+    const card = document.getElementById("admBioStatusCard");
+    const badge = document.getElementById("admBioStatusBadge");
+    const desc = document.getElementById("admBioStatusDesc");
+    const tabBadge = document.getElementById("admBioTabBadge");
+    const toggleBtn = document.getElementById("admBioToggleGlobalBtn");
+    const regBtn = document.getElementById("btnRegisterBiometric");
+    const testBtn = document.getElementById("btnTestBiometric");
+    const envWarn = document.getElementById("bioEnvWarning");
+    const nameInp = document.getElementById("bioDeviceNameInput");
+    const autoChk = document.getElementById("bioAutoPromptChk");
+
+    if (nameInp && !nameInp.value) nameInp.value = AdminBiometric.detectDeviceLabel();
+    if (autoChk) autoChk.checked = AdminBiometric.isAutoPromptEnabled();
+
+    if (card) card.classList.toggle("is-ready", cfg.enabled && activeOnThisDevice);
+    if (badge) {
+      if (!cfg.enabled) {
+        badge.textContent = "DINONAKTIFKAN";
+        badge.className = "badge badge-red";
+      } else if (activeOnThisDevice) {
+        badge.textContent = "TERDAFTAR DI PERANGKAT INI";
+        badge.className = "badge badge-green";
+      } else if (support.supported) {
+        badge.textContent = "SIAP DIDAFTARKAN";
+        badge.className = "badge badge-gold";
+      } else {
+        badge.textContent = "SENSOR TIDAK TERDETEKSI";
+        badge.className = "badge badge-red";
+      }
+    }
+
+    if (tabBadge) {
+      if (!cfg.enabled) {
+        tabBadge.textContent = "OFF";
+        tabBadge.className = "badge badge-red";
+      } else if (allDevices.length > 0) {
+        tabBadge.textContent = `${allDevices.length} AKTIF`;
+        tabBadge.className = "badge badge-green";
+      } else {
+        tabBadge.textContent = "BELUM";
+        tabBadge.className = "badge badge-gold";
+      }
+    }
+
+    if (desc) {
+      desc.textContent = !cfg.enabled
+        ? "Login sidik jari sedang dimatikan sementara. Semua Admin harus masuk menggunakan username & password."
+        : activeOnThisDevice
+          ? "Sidik jari perangkat ini sudah aktif. Saat klik tombol Admin, Anda cukup menempelkan jari tanpa mengetik password."
+          : "Daftarkan sidik jari HP (Android/iPhone) atau Windows Hello / Touch ID laptop Anda agar masuk Panel Admin lebih cepat.";
+    }
+
+    if (toggleBtn) {
+      toggleBtn.innerHTML = cfg.enabled
+        ? '<i class="fa-solid fa-ban"></i> Nonaktifkan Sementara'
+        : '<i class="fa-solid fa-check"></i> Aktifkan Kembali';
+      toggleBtn.className = cfg.enabled ? "btn btn-ghost btn-sm" : "btn btn-wa btn-sm";
+    }
+
+    if (regBtn) regBtn.disabled = !support.supported;
+    if (testBtn) testBtn.style.display = (support.supported && activeOnThisDevice && cfg.enabled) ? "inline-flex" : "none";
+
+    if (envWarn) {
+      if (!support.supported) {
+        envWarn.style.display = "block";
+        envWarn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${support.reason}`;
+      } else {
+        envWarn.style.display = "none";
+      }
+    }
+
+    const listEl = document.getElementById("admBioDevicesList");
+    if (listEl) {
+      if (!allDevices.length) {
+        listEl.innerHTML = `<div style="text-align:center; padding:24px 12px; color:var(--text-muted); font-size:0.82rem; background:var(--bg-elevated); border-radius:12px; border:1px dashed var(--border-strong);">
+          <i class="fa-solid fa-fingerprint" style="font-size:1.8rem; opacity:0.5; margin-bottom:8px; display:block;"></i>
+          Belum ada sidik jari terdaftar.<br>Klik <strong>Daftarkan Sidik Jari Perangkat Ini</strong> di sebelah kiri.
+        </div>`;
+      } else {
+        listEl.innerHTML = allDevices.map(dev => {
+          const isHere = localIds.has(dev.id);
+          return `
+            <div class="bio-device-item ${isHere ? "is-current" : ""}">
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <strong style="font-size:0.86rem;">${dev.deviceName || "Perangkat Admin"}</strong>
+                  ${isHere ? '<span class="badge badge-green" style="font-size:0.62rem; padding:1px 7px;">Perangkat Ini</span>' : ''}
+                </div>
+                <div style="font-size:0.73rem; color:var(--text-muted); margin-top:2px;">
+                  Terdaftar: ${dev.registeredAt || "-"} • ${dev.host || "web"}
+                </div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:5px 10px; font-size:0.73rem; flex-shrink:0;" onclick="App.removeBiometricDevice('${dev.id}')">
+                <i class="fa-solid fa-trash"></i> Cabut
+              </button>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+  },
+
+  async registerAdminBiometric() {
+    if (!this.isAdmin) return;
+    const btn = document.getElementById("btnRegisterBiometric");
+    const prevHtml = btn ? btn.innerHTML : "";
+    try {
+      const devName = (document.getElementById("bioDeviceNameInput")?.value || "").trim() || AdminBiometric.detectDeviceLabel();
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Tempelkan Sidik Jari Anda...';
+      }
+      const record = await AdminBiometric.register(devName);
+      const cfg = this.getMasterBiometricConfig();
+      const nextDevices = [record, ...cfg.devices.filter(d => d.id !== record.id)];
+      await this.syncBiometricConfigToFirebase(true, nextDevices);
+      await this.renderBiometricAdminUI();
+      this.showToast(`Sidik jari "${record.deviceName}" berhasil didaftarkan. Sekarang bisa masuk cepat tanpa password.`);
+    } catch (err) {
+      const msg = err?.name === "NotAllowedError"
+        ? "Pendaftaran sidik jari dibatalkan oleh pengguna atau waktu habis."
+        : (err?.message || "Gagal mendaftarkan sidik jari.");
+      this.showToast(msg, "err");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml || '<i class="fa-solid fa-fingerprint" style="font-size:1.2rem;"></i> Daftarkan Sidik Jari Perangkat Ini';
+      }
+    }
+  },
+
+  async testAdminBiometric() {
+    try {
+      const cfg = this.getMasterBiometricConfig();
+      const allowedIds = cfg.devices.length > 0 ? cfg.devices.map(d => d.id) : null;
+      const matched = await AdminBiometric.verify(allowedIds);
+      this.showToast(`Uji sidik jari BERHASIL untuk "${matched.deviceName}".`);
+    } catch (err) {
+      this.showToast(err?.name === "NotAllowedError" ? "Uji sidik jari dibatalkan." : (err?.message || "Uji sidik jari gagal."), "err");
+    }
+  },
+
+  async toggleBiometricGlobal() {
+    if (!this.isAdmin) return;
+    const cfg = this.getMasterBiometricConfig();
+    const nextEnabled = !cfg.enabled;
+    try {
+      await this.syncBiometricConfigToFirebase(nextEnabled, cfg.devices);
+      await this.renderBiometricAdminUI();
+      this.showToast(nextEnabled ? "Login cepat sidik jari DIAKTIFKAN." : "Login cepat sidik jari DINONAKTIFKAN sementara.", "info");
+    } catch (err) {
+      this.showToast("Gagal memperbarui pengaturan sidik jari: " + err.message, "err");
+    }
+  },
+
+  toggleBiometricAutoPrompt(checked) {
+    AdminBiometric.setAutoPromptEnabled(Boolean(checked));
+    this.showToast(checked ? "Scan sidik jari otomatis diaktifkan saat klik Admin." : "Scan sidik jari otomatis dimatikan.", "info");
+  },
+
+  async removeBiometricDevice(credId) {
+    if (!this.isAdmin) return;
+    if (!confirm("Cabut akses sidik jari perangkat ini?")) return;
+    const nextLocal = AdminBiometric.getLocalCredentials().filter(c => c.id !== credId);
+    AdminBiometric.saveLocalCredentials(nextLocal);
+    const cfg = this.getMasterBiometricConfig();
+    const nextRemote = cfg.devices.filter(d => d.id !== credId);
+    try {
+      await this.syncBiometricConfigToFirebase(cfg.enabled, nextRemote);
+      await this.renderBiometricAdminUI();
+      this.showToast("Akses sidik jari perangkat berhasil dicabut.");
+    } catch (err) {
+      this.showToast("Gagal menyinkronkan ke Firebase: " + err.message, "err");
+    }
+  },
+
+  async clearAllBiometrics() {
+    if (!this.isAdmin) return;
+    if (!confirm("Hapus SEMUA pendaftaran sidik jari Admin di semua perangkat?")) return;
+    AdminBiometric.saveLocalCredentials([]);
+    const cfg = this.getMasterBiometricConfig();
+    try {
+      await this.syncBiometricConfigToFirebase(cfg.enabled, []);
+      await this.renderBiometricAdminUI();
+      this.showToast("Semua sidik jari terdaftar berhasil dihapus.");
+    } catch (err) {
+      this.showToast("Gagal menyinkronkan ke Firebase: " + err.message, "err");
+    }
   },
 
   toggleAdminPass() {
@@ -1733,20 +2678,283 @@ const App = {
     if (eye) eye.className = isHidden ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
   },
 
-  handleAdminLogin(e) {
+  getMasterAdminConfig() {
+    const ayahStore = this.branches?.ayah?.store || this.state?.store || DEFAULT_STORE;
+    return {
+      username: (ayahStore.adminUsername || DEFAULT_ADMIN.username).trim() || DEFAULT_ADMIN.username,
+      passwordHash: typeof ayahStore.adminPasswordHash === "string" ? ayahStore.adminPasswordHash.trim() : "",
+      passwordSalt: typeof ayahStore.adminPasswordSalt === "string" ? ayahStore.adminPasswordSalt.trim() : "",
+      updatedAt: typeof ayahStore.adminCredUpdatedAt === "string" ? ayahStore.adminCredUpdatedAt.trim() : ""
+    };
+  },
+
+  getAdminUsername() {
+    return this.getMasterAdminConfig().username;
+  },
+
+  async verifyAdminCredentials(inputUsername, inputPassword, cfgOverride = null) {
+    const cfg = cfgOverride || this.getMasterAdminConfig();
+    const cleanUser = String(inputUsername || "").trim();
+    const rawPw = String(inputPassword || "");
+    if (!cleanUser || !rawPw) return false;
+    if (cleanUser.toLowerCase() !== cfg.username.toLowerCase()) return false;
+
+    if (cfg.passwordHash && cfg.passwordSalt) {
+      const hashed = await AdminAuthCrypto.hashPassword(rawPw, cfg.passwordSalt);
+      return hashed === cfg.passwordHash;
+    }
+    return rawPw === DEFAULT_ADMIN.password;
+  },
+
+  toggleInputVisibility(inputId, iconId) {
+    const inp = document.getElementById(inputId);
+    const eye = document.getElementById(iconId);
+    if (!inp) return;
+    const isHidden = inp.type === "password";
+    inp.type = isHidden ? "text" : "password";
+    if (eye) eye.className = isHidden ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+  },
+
+  async handleAdminLogin(e) {
     e.preventDefault();
     const uname = document.getElementById("admUsername").value.trim();
     const pw = document.getElementById("admPass").value;
-    if (uname.toLowerCase() === DEFAULT_ADMIN.username.toLowerCase() && pw === DEFAULT_ADMIN.password) {
-      this.isAdmin = true;
-      this.closeModal("adminLoginModal");
-      this.renderReviews();
-      this.updateAdminButtonUI();
-      this.applyMaintenanceUI();
-      this.openAdminPanel();
-      this.showToast(`Selamat datang, ${DEFAULT_ADMIN.username}.`);
+    const submitBtn = e.target?.querySelector('button[type="submit"]');
+    const prevHtml = submitBtn ? submitBtn.innerHTML : "";
+
+    try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memeriksa Akun...';
+      }
+
+      let ok = await this.verifyAdminCredentials(uname, pw);
+
+      //* Jika gagal dengan cache lokal, cek ulang langsung ke Firebase agar perubahan password dari HP/laptop lain langsung berlaku
+      if (!ok) {
+        try {
+          const liveStore = await FirebaseDB.fetchStoreOnly("ayah");
+          if (liveStore) {
+            if (this.branches?.ayah?.store) {
+              if (typeof liveStore.adminUsername === "string") this.branches.ayah.store.adminUsername = liveStore.adminUsername;
+              if (typeof liveStore.adminPasswordHash === "string") this.branches.ayah.store.adminPasswordHash = liveStore.adminPasswordHash;
+              if (typeof liveStore.adminPasswordSalt === "string") this.branches.ayah.store.adminPasswordSalt = liveStore.adminPasswordSalt;
+              if (typeof liveStore.adminCredUpdatedAt === "string") this.branches.ayah.store.adminCredUpdatedAt = liveStore.adminCredUpdatedAt;
+            }
+            ok = await this.verifyAdminCredentials(uname, pw);
+          }
+        } catch (netErr) {}
+      }
+
+      if (ok) {
+        this.isAdmin = true;
+        this.closeModal("adminLoginModal");
+        this.renderReviews();
+        this.updateAdminButtonUI();
+        this.applyMaintenanceUI();
+        this.openAdminPanel();
+        this.showToast(`Selamat datang, ${this.getAdminUsername()}.`);
+      } else {
+        this.showToast("Username atau password Admin salah.", "err");
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = prevHtml || '<i class="fa-solid fa-right-to-bracket"></i> Masuk Panel Admin';
+      }
+    }
+  },
+
+  updatePasswordStrengthUI() {
+    const pw = document.getElementById("accNewPass")?.value || "";
+    const wrap = document.getElementById("accPwStrengthWrap");
+    const bar = document.getElementById("accPwStrengthBar");
+    const txt = document.getElementById("accPwStrengthText");
+    if (!wrap || !bar || !txt) return;
+
+    if (!pw) {
+      wrap.style.display = "none";
+      return;
+    }
+    wrap.style.display = "flex";
+
+    let score = 0;
+    if (pw.length >= 6) score++;
+    if (pw.length >= 9) score++;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+    if (pw.length < 6) {
+      bar.style.width = "20%";
+      bar.style.backgroundColor = "#f43f5e";
+      txt.style.color = "#fb7185";
+      txt.textContent = "Terlalu pendek (min. 6)";
+    } else if (score <= 2) {
+      bar.style.width = "48%";
+      bar.style.backgroundColor = "#f59e0b";
+      txt.style.color = "#fbbf24";
+      txt.textContent = "Cukup";
+    } else if (score === 3) {
+      bar.style.width = "76%";
+      bar.style.backgroundColor = "#38bdf8";
+      txt.style.color = "#38bdf8";
+      txt.textContent = "Kuat";
     } else {
-      this.showToast("Username atau password Admin salah.", "err");
+      bar.style.width = "100%";
+      bar.style.backgroundColor = "#10b981";
+      txt.style.color = "#34d399";
+      txt.textContent = "Sangat Kuat";
+    }
+  },
+
+  renderAdminAccountUI() {
+    const cfg = this.getMasterAdminConfig();
+    const isCustom = Boolean(cfg.passwordHash && cfg.passwordSalt) || cfg.username.toLowerCase() !== DEFAULT_ADMIN.username.toLowerCase();
+
+    const card = document.getElementById("admAccountStatusCard");
+    const badge = document.getElementById("admAccPasswordStatusBadge");
+    const userDisp = document.getElementById("admAccCurrentUsername");
+    const updDisp = document.getElementById("admAccUpdatedAt");
+    const newUserInp = document.getElementById("accNewUsername");
+    const curPassInp = document.getElementById("accCurPass");
+    const newPassInp = document.getElementById("accNewPass");
+    const confPassInp = document.getElementById("accConfirmPass");
+    const revokeChk = document.getElementById("accRevokeBioOnChangeChk");
+
+    if (card) card.classList.toggle("is-custom", isCustom);
+    if (badge) {
+      badge.textContent = cfg.passwordHash ? "PASSWORD KUSTOM (TERENKRIPSI)" : "PASSWORD BAWAAN";
+      badge.className = cfg.passwordHash ? "badge badge-green" : "badge badge-gold";
+    }
+    if (userDisp) userDisp.textContent = cfg.username;
+    if (updDisp) updDisp.textContent = cfg.updatedAt ? `Diubah: ${cfg.updatedAt}` : "Menggunakan akun bawaan";
+
+    if (newUserInp) newUserInp.value = cfg.username;
+    if (curPassInp) curPassInp.value = "";
+    if (newPassInp) newPassInp.value = "";
+    if (confPassInp) confPassInp.value = "";
+    if (revokeChk) revokeChk.checked = false;
+    this.updatePasswordStrengthUI();
+  },
+
+  async syncAdminCredsToFirebase(patchObj) {
+    if (this.branches?.ayah?.store) {
+      Object.assign(this.branches.ayah.store, patchObj);
+    }
+    if (this.activeBranch === "ayah" && this.state?.store) {
+      Object.assign(this.state.store, patchObj);
+    }
+    await FirebaseDB.patchStore(patchObj, "ayah");
+  },
+
+  async saveAdminCredentials(e) {
+    e.preventDefault();
+    if (!this.isAdmin) return;
+
+    const curPw = document.getElementById("accCurPass")?.value || "";
+    const newUsername = (document.getElementById("accNewUsername")?.value || "").trim();
+    const newPw = document.getElementById("accNewPass")?.value || "";
+    const confPw = document.getElementById("accConfirmPass")?.value || "";
+    const revokeBio = Boolean(document.getElementById("accRevokeBioOnChangeChk")?.checked);
+
+    const cfg = this.getMasterAdminConfig();
+    const validOld = await this.verifyAdminCredentials(cfg.username, curPw, cfg);
+    if (!validOld) {
+      this.showToast("Password Admin saat ini tidak cocok. Perubahan dibatalkan.", "err");
+      return;
+    }
+
+    if (newUsername.length < 3 || /\s/.test(newUsername)) {
+      this.showToast("Username baru minimal 3 karakter dan tidak boleh mengandung spasi.", "err");
+      return;
+    }
+
+    if (newPw || confPw) {
+      if (newPw.length < 6) {
+        this.showToast("Password baru minimal 6 karakter agar aman.", "err");
+        return;
+      }
+      if (newPw !== confPw) {
+        this.showToast("Konfirmasi password baru tidak sama.", "err");
+        return;
+      }
+    }
+
+    const btn = document.getElementById("btnSaveAdminCreds");
+    const prevHtml = btn ? btn.innerHTML : "";
+    try {
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan ke Firebase...';
+      }
+
+      const patchObj = {
+        adminUsername: newUsername,
+        adminCredUpdatedAt: this.formatNowWIB()
+      };
+
+      if (newPw) {
+        const salt = AdminAuthCrypto.generateSalt();
+        const hash = await AdminAuthCrypto.hashPassword(newPw, salt);
+        patchObj.adminPasswordSalt = salt;
+        patchObj.adminPasswordHash = hash;
+      }
+
+      if (revokeBio && newPw) {
+        AdminBiometric.saveLocalCredentials([]);
+        patchObj.biometricDevices = [];
+      }
+
+      await this.syncAdminCredsToFirebase(patchObj);
+      this.renderAdminAccountUI();
+      if (revokeBio && newPw) {
+        await this.renderBiometricAdminUI();
+      }
+
+      const stEl = document.getElementById("adminFirebaseStatus");
+      if (stEl) {
+        const jam = new Date().toLocaleTimeString("id-ID");
+        stEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Akun Admin diperbarui di Firebase (${jam} WIB)`;
+      }
+
+      this.showToast(
+        newPw
+          ? `Username (${newUsername}) & password Admin baru berhasil disimpan ke Firebase.`
+          : `Username Admin berhasil diubah menjadi "${newUsername}" dan disimpan ke Firebase.`
+      );
+    } catch (err) {
+      this.showToast("Gagal menyimpan akun Admin ke Firebase: " + err.message, "err");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml || '<i class="fa-solid fa-cloud-arrow-up"></i> Simpan Username &amp; Password ke Firebase';
+      }
+    }
+  },
+
+  async resetAdminCredentialsToDefault() {
+    if (!this.isAdmin) return;
+    const curPw = prompt("Masukkan password Admin saat ini untuk konfirmasi reset ke akun bawaan:");
+    if (curPw === null) return;
+    const cfg = this.getMasterAdminConfig();
+    const ok = await this.verifyAdminCredentials(cfg.username, curPw, cfg);
+    if (!ok) {
+      this.showToast("Password saat ini salah. Reset dibatalkan.", "err");
+      return;
+    }
+
+    try {
+      await this.syncAdminCredsToFirebase({
+        adminUsername: DEFAULT_ADMIN.username,
+        adminPasswordHash: "",
+        adminPasswordSalt: "",
+        adminCredUpdatedAt: ""
+      });
+      this.renderAdminAccountUI();
+      this.showToast(`Akun Admin dikembalikan ke bawaan (${DEFAULT_ADMIN.username}) di Firebase.`, "info");
+    } catch (err) {
+      this.showToast("Gagal mereset akun Admin: " + err.message, "err");
     }
   },
 
@@ -1775,6 +2983,8 @@ const App = {
     if (name === "reviews") this.renderAdminReviews();
     if (name === "revenue") this.renderRevenueSection();
     if (name === "maintenance") this.renderMaintenanceAdminUI();
+    if (name === "biometric") this.renderBiometricAdminUI();
+    if (name === "account") this.renderAdminAccountUI();
   },
 
   renderAdminPanel() {
@@ -1878,11 +3088,22 @@ const App = {
     // Tab 4: Reviews
     this.renderAdminReviews();
 
-    // Tab 5: Poster
+    // Tab 5: Poster (sinkronkan tema aktif 5 tema)
+    const activeTheme = this.state.store.posterTheme || PricePosterEngine.theme || "dark";
+    PricePosterEngine.theme = activeTheme;
+    document.querySelectorAll("#posterThemePills .pill").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-theme") === activeTheme);
+    });
     PricePosterEngine.renderDailyPoster("adminPricePosterCanvas");
 
     // Tab 6: Maintenance
     this.renderMaintenanceAdminUI();
+
+    // Tab 7: Sidik Jari / Biometrik
+    this.renderBiometricAdminUI();
+
+    // Tab 8: Akun Admin (Username & Password)
+    this.renderAdminAccountUI();
   },
 
   syncHoursTextFromTime() {
@@ -2619,6 +3840,7 @@ const App = {
         stEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Profil, Alamat, WA, Jam & Email tersimpan permanen (${jam} WIB)`;
       }
 
+      this.saveOfflineContactsSnapshot();
       this.renderAll();
       this.renderAdminPanel();
       this.showToast("Alamat, WA, Jam Operasional & Email tersimpan permanen di Firebase.");
@@ -2730,9 +3952,16 @@ const App = {
   },
 
   setPosterTheme(t, btn) {
-    document.querySelectorAll("#admTab_poster .pill").forEach(b => b.classList.remove("active"));
-    if (btn) btn.classList.add("active");
+    document.querySelectorAll("#posterThemePills .pill").forEach(b => {
+      b.classList.toggle("active", btn ? b === btn : b.getAttribute("data-theme") === t);
+    });
     PricePosterEngine.setTheme(t);
+    if (this.state?.store) {
+      this.state.store.posterTheme = t;
+      if (this.isAdmin) {
+        FirebaseDB.patchStore({ posterTheme: t }).catch(() => {});
+      }
+    }
   },
 
   toggleTheme() {
@@ -2741,6 +3970,127 @@ const App = {
     html.setAttribute("data-theme", dark ? "light" : "dark");
     const btn = document.getElementById("themeToggleBtn");
     if (btn) btn.innerHTML = dark ? '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
+  },
+
+  promptInstallPWA() {
+    PWAManager.promptInstall();
+  },
+
+  async triggerNativePWAInstall() {
+    const ok = await PWAManager.triggerNativePrompt();
+    if (!ok) {
+      this.showToast("Silakan ikuti langkah di bawah untuk memasang ke layar utama HP.", "info");
+    }
+  },
+
+  switchPwaGuideTab(platform) {
+    const isIos = platform === "ios";
+    document.getElementById("pwaTabAndroidBtn")?.classList.toggle("active", !isIos);
+    document.getElementById("pwaTabIosBtn")?.classList.toggle("active", isIos);
+    const aEl = document.getElementById("pwaGuideAndroid");
+    const iEl = document.getElementById("pwaGuideIos");
+    if (aEl) aEl.style.display = isIos ? "none" : "block";
+    if (iEl) iEl.style.display = isIos ? "block" : "none";
+  },
+
+  dismissPWABanner() {
+    PWAManager.markDismissed();
+    const banner = document.getElementById("pwaInstallBanner");
+    if (banner) banner.classList.remove("show");
+  },
+
+  GUIDE_TABS: ["lapak", "install", "josjis", "buimam"],
+  currentGuideTab: "lapak",
+
+  syncBuyerGuideDynamicInfo() {
+    const sAyah = this.branches?.ayah?.store || DEFAULT_STORE;
+    const sMbah = this.branches?.mbah?.store || DEFAULT_STORE_MBAH;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+    setTxt("guideHoursGeneral", sAyah.hours || "Setiap Hari: 06.00 – 11.00 WIB");
+    setTxt("guideAyahName", sAyah.name || "Ayam Potong JOSJIS");
+    setTxt("guideAyahAddr", sAyah.address || DEFAULT_STORE.address);
+    setTxt("guideAyahPhone", sAyah.phoneDisplay || "0857-3225-2033");
+    setTxt("guideAyahPhoneStep", `${sAyah.phoneDisplay || "0857-3225-2033"}${sAyah.ownerName ? " (" + sAyah.ownerName + ")" : ""}`);
+    setTxt("guideAyahHoursStep", sAyah.hours || "06.00 – 11.00 WIB");
+
+    setTxt("guideMbahName", sMbah.name || "Ayam Potong Bu Imam");
+    setTxt("guideMbahAddr", sMbah.address || DEFAULT_STORE_MBAH.address);
+    setTxt("guideMbahPhone", sMbah.phoneDisplay || "0812-3150-2778");
+    setTxt("guideMbahPhoneStep", `${sMbah.phoneDisplay || "0812-3150-2778"}${sMbah.ownerName ? " (" + sMbah.ownerName + ")" : ""}`);
+    setTxt("guideMbahHoursStep", sMbah.hours || "06.00 – 11.00 WIB");
+  },
+
+  openBuyerGuideModal(tab = "lapak") {
+    this.syncBuyerGuideDynamicInfo();
+    const validTab = this.GUIDE_TABS.includes(tab) ? tab : "lapak";
+    this.switchBuyerGuideTab(validTab);
+    this.openModal("buyerGuideModal");
+  },
+
+  switchBuyerGuideTab(tab) {
+    const idx = this.GUIDE_TABS.indexOf(tab);
+    const activeTab = idx >= 0 ? tab : "lapak";
+    const activeIdx = idx >= 0 ? idx : 0;
+    this.currentGuideTab = activeTab;
+
+    this.GUIDE_TABS.forEach(t => {
+      document.getElementById("guideTabBtn_" + t)?.classList.toggle("active", t === activeTab);
+      const pane = document.getElementById("guidePane_" + t);
+      if (pane) pane.style.display = t === activeTab ? "block" : "none";
+    });
+
+    const counter = document.getElementById("guideStepCounter");
+    const prevBtn = document.getElementById("guidePrevBtn");
+    const nextBtn = document.getElementById("guideNextBtn");
+    if (counter) counter.textContent = `${activeIdx + 1} / ${this.GUIDE_TABS.length}`;
+    if (prevBtn) prevBtn.disabled = activeIdx === 0;
+    if (nextBtn) {
+      if (activeIdx === this.GUIDE_TABS.length - 1) {
+        nextBtn.innerHTML = '<i class="fa-solid fa-check"></i> Selesai';
+      } else {
+        nextBtn.innerHTML = 'Berikutnya <i class="fa-solid fa-arrow-right"></i>';
+      }
+    }
+  },
+
+  stepBuyerGuide(delta) {
+    const curIdx = this.GUIDE_TABS.indexOf(this.currentGuideTab);
+    const nextIdx = curIdx + delta;
+    if (nextIdx < 0) return;
+    if (nextIdx >= this.GUIDE_TABS.length) {
+      this.closeModal("buyerGuideModal");
+      return;
+    }
+    this.switchBuyerGuideTab(this.GUIDE_TABS[nextIdx]);
+  },
+
+  openGuideBranchAction(branchKey) {
+    this.closeModal("buyerGuideModal");
+    this.selectBranch(branchKey);
+    setTimeout(() => {
+      document.getElementById("produk")?.scrollIntoView({ behavior: "smooth" });
+    }, 180);
+  },
+
+  saveOfflineContactsSnapshot() {
+    try {
+      const pickPublic = (st, fallback) => {
+        const src = st || fallback;
+        return {
+          name: src.name || fallback.name,
+          ownerName: typeof src.ownerName === "string" ? src.ownerName : fallback.ownerName,
+          address: src.address || fallback.address,
+          phoneDisplay: src.phoneDisplay || fallback.phoneDisplay,
+          hours: src.hours || fallback.hours
+        };
+      };
+      const snapshot = {
+        ayah: pickPublic(this.branches?.ayah?.store, DEFAULT_STORE),
+        mbah: pickPublic(this.branches?.mbah?.store, DEFAULT_STORE_MBAH)
+      };
+      localStorage.setItem("josjis_offline_contacts_v1", JSON.stringify(snapshot));
+    } catch (e) {}
   },
 
   openModal(id) { document.getElementById(id)?.classList.add("open"); },
@@ -2752,6 +4102,11 @@ window.addEventListener("click", (e) => {
     if (e.target.id === "branchSelectorModal" && !App.hasChosenBranch) return;
     e.target.classList.remove("open");
   }
+});
+
+window.addEventListener("resize", () => {
+  const lbl = document.getElementById("navInstallPwaLabel");
+  if (lbl) lbl.textContent = window.innerWidth <= 860 ? "App" : "Install App";
 });
 
 document.addEventListener("DOMContentLoaded", () => App.init());

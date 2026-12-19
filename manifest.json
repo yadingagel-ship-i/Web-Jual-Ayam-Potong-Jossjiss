@@ -1,0 +1,70 @@
+{
+  "id": "./",
+  "name": "Ayam Potong JOSJIS & Bu Imam",
+  "short_name": "Ayam JOSJIS",
+  "description": "Katalog harga live & pemesanan daging ayam potong horen segar — 2 Lapak di Gg. XVI Ngagelrejo, Surabaya.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#14161b",
+  "theme_color": "#14161b",
+  "categories": [
+    "food",
+    "shopping"
+  ],
+  "icons": [
+    {
+      "src": "images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daftar Harga Ayam",
+      "short_name": "Harga Ayam",
+      "description": "Lihat 12 potongan ayam horen segar & harga terbaru",
+      "url": "./index.html#produk",
+      "icons": [
+        {
+          "src": "images/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lokasi & Kontak Lapak",
+      "short_name": "Lokasi",
+      "description": "Alamat Lapak Pak Yadi No. 121 & Bu Imam No. 97",
+      "url": "./index.html#lokasi",
+      "icons": [
+        {
+          "src": "images/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

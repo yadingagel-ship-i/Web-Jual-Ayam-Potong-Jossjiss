@@ -20,3 +20,11 @@ Satu website modern untuk **2 Lapak Daging Ayam Potong Horen Segar** di Gg. XVI 
   - **Kelola Lapak Ayah (JOSJIS • No. 121)**
   - **Kelola Lapak Mbah (Bu Imam • No. 97)**
 - Anda dapat mengatur harga/kg, status Tersedia/Habis, jam buka & Tutup Libur, Omzet/Laba Bersih, Poster Harga, dan Maintenance untuk kedua lapak dari satu tempat.
+
+## 📱 Instalasi Aplikasi di HP (PWA Android & iPhone)
+- Paket sudah dilengkapi **`manifest.json`**, **`service-worker.js`**, serta ikon lengkap (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, dan `apple-touch-icon.png`).
+- **Android (Chrome/Edge):** Buka link website (GitHub Pages / HTTPS) → klik tombol **Install App** di pojok atas atau banner **Pasang Aplikasi** → aplikasi langsung terpasang di layar utama HP.
+- **iPhone / iPad (Safari):** Buka link website di Safari → tekan ikon **Bagikan (Share)** → pilih **Tambahkan ke Layar Utama (Add to Home Screen)** → tekan **Tambah**.
+- **Harga & Status Tetap Live:** Service Worker hanya menyimpan tampilan antarmuka & foto statis agar loading cepat; data Firebase Realtime Database selalu diambil langsung dari server sehingga harga, status BUKA/TUTUP/LIBUR, dan struk tetap 100% real-time.
+- **Ubah Username & Password Admin:** Masuk Panel Admin → tab **🔐 Akun Admin** untuk mengubah username dan password (tersimpan terenkripsi SHA-256 + salt di Firebase).
+- **Halaman Offline Khusus (`offline.html`):** Saat HP pembeli tidak memiliki koneksi internet, halaman `offline.html` otomatis muncul menampilkan alamat lengkap, jam buka, dan tombol telepon 1-klik ke **Lapak Pak Yadi (No. 121)** dan **Lapak Bu Imam (No. 97)**.

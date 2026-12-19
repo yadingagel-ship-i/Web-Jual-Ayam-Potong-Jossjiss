@@ -4,9 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#14161b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ayam JOSJIS" />
+  <meta name="application-name" content="Ayam JOSJIS" />
   <title>Ayam Potong JOSJIS &amp; Bu Imam — 2 Lapak Daging Ayam Horen Segar Surabaya</title>
-  <link id="siteFavicon" rel="icon" type="image/png" href="images/favicon.png" />
-  <link rel="apple-touch-icon" href="images/favicon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link id="siteFavicon" rel="icon" type="image/png" href="images/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -34,28 +40,35 @@
     </div>
   </div>
 
-  <!-- ==================== CLEAN NAVBAR + LOGO MASCOT + JAM REAL-TIME ==================== -->
+  <!-- ==================== CLEAN NAVBAR (2-BARIS RAPI DI HP, 1-BARIS DI DESKTOP) ==================== -->
   <nav class="navbar">
     <div class="nav-wrap">
-      <a href="#beranda" class="brand">
-        <div class="brand-logo-wrap">
-          <img src="images/logo-josjis.png" alt="Logo Ayam Potong JOSJIS" class="brand-logo-img" />
-        </div>
-        <div class="brand-text-col">
-          <div class="brand-name" id="navStoreName">AYAM POTONG JOSJIS</div>
-          <div class="brand-sub">Ayam Potong Horen Segar • Surabaya</div>
-        </div>
-      </a>
+      <!-- Baris 1 di HP: Logo + Nama Lapak Utuh 100% + Keranjang & Tema -->
+      <div class="nav-top-row">
+        <a href="#beranda" class="brand">
+          <div class="brand-logo-wrap">
+            <img src="images/logo-josjis.png" alt="Logo Ayam Potong JOSJIS" class="brand-logo-img" />
+          </div>
+          <div class="brand-text-col">
+            <div class="brand-name" id="navStoreName">AYAM POTONG JOSJIS</div>
+            <div class="brand-sub">Ayam Potong Horen Segar • Surabaya</div>
+          </div>
+        </a>
 
-      <div class="nav-menu">
-        <a href="#beranda" class="active">Beranda</a>
-        <a href="#produk">Daging Ayam</a>
-        <a href="#resep">Resep Ayam</a>
-        <a href="#grafik-harga">Grafik Harga</a>
-        <a href="#ulasan" id="navMenuUlasan">Ulasan</a>
-        <a href="#lokasi">Lokasi</a>
+        <div class="nav-primary-icons">
+          <button class="btn btn-ghost btn-sm cart-nav-btn" id="navCartBtn" onclick="App.openCartModal()" title="Keranjang / Hitung Belanja Ayam">
+            <i class="fa-solid fa-cart-shopping" id="navCartIcon"></i>
+            <span class="hide-xs" id="navCartLabel">Keranjang</span>
+            <span class="cart-nav-badge mono" id="navCartBadge">0</span>
+          </button>
+
+          <button class="btn btn-ghost btn-icon" onclick="App.toggleTheme()" id="themeToggleBtn" title="Ganti Mode Gelap / Terang">
+            <i class="fa-solid fa-sun"></i>
+          </button>
+        </div>
       </div>
 
+      <!-- Baris 2 di HP (Sejajar di Desktop): Jam, Pindah Lapak Utuh, Install App, WA/Telp, Admin -->
       <div class="nav-right">
         <div class="clock-mini" title="Jam Digital Real-Time WIB">
           <div>
@@ -68,24 +81,22 @@
         <button type="button" class="btn btn-ghost btn-sm branch-nav-btn" id="navBranchBtn" onclick="App.openBranchSelector(false)" title="Pindah Lapak Ayah (No. 121) / Lapak Mbah (No. 97)">
           <i class="fa-solid fa-store"></i>
           <span id="navBranchLabel">Lapak: Pak Yadi</span>
-          <i class="fa-solid fa-repeat" style="font-size:0.68rem; opacity:0.8;"></i>
+          <i class="fa-solid fa-repeat" style="font-size:0.68rem; opacity:0.85;"></i>
         </button>
 
-        <button class="btn btn-ghost btn-icon" onclick="App.toggleTheme()" id="themeToggleBtn" title="Ganti Mode Gelap / Terang">
-          <i class="fa-solid fa-sun"></i>
+        <button type="button" class="btn btn-ghost btn-sm pwa-nav-btn" id="navInstallPwaBtn" onclick="App.promptInstallPWA()" title="Install Website Ini Jadi Aplikasi di HP Anda">
+          <i class="fa-solid fa-mobile-screen-button"></i> <span id="navInstallPwaLabel">Install App</span>
         </button>
 
-        <button class="btn btn-ghost btn-sm cart-nav-btn" id="navCartBtn" onclick="App.openCartModal()" title="Keranjang / Hitung Belanja Ayam">
-          <i class="fa-solid fa-cart-shopping" id="navCartIcon"></i>
-          <span class="hide-xs" id="navCartLabel">Keranjang</span>
-          <span class="cart-nav-badge mono" id="navCartBadge">0</span>
+        <button type="button" class="btn btn-ghost btn-sm guide-nav-btn" id="navGuideBtn" onclick="App.openBuyerGuideModal('lapak')" title="Panduan Pembeli: Cara Pilih Lapak, Install App &amp; Cara Pesan">
+          <i class="fa-solid fa-book-open"></i> <span>Panduan</span>
         </button>
 
-        <button id="navWaBtn" class="btn btn-wa btn-sm js-order-btn" onclick="App.openWhatsAppPriceList()" title="Chat WhatsApp Harga Terbaru">
+        <button id="navWaBtn" class="btn btn-wa btn-sm js-order-btn js-contact-btn" onclick="App.openWhatsAppPriceList()" title="Chat WhatsApp Harga Terbaru">
           <i class="fa-brands fa-whatsapp"></i> <span class="hide-xs">Chat WA</span>
         </button>
 
-        <a id="navCallBtn" href="tel:081231502778" class="btn btn-call btn-sm js-order-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)" title="Telepon Langsung Lapak Mbah (Bu Imam)">
+        <a id="navCallBtn" href="tel:081231502778" class="btn btn-call btn-sm js-order-btn js-contact-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)" title="Telepon Langsung Lapak Mbah (Bu Imam)">
           <i class="fa-solid fa-phone"></i> <span class="hide-xs">Telepon</span>
         </a>
 
@@ -111,11 +122,43 @@
     </div>
   </div>
 
+  <!-- BANNER INSTALL APLIKASI HP (LANGSUNG TERLIHAT DI AWAL — OTOMATIS HILANG JIKA SUDAH DIBUKA SEBAGAI APLIKASI) -->
+  <div class="pwa-install-banner show" id="pwaInstallBanner" role="region" aria-label="Install Aplikasi di HP">
+    <div class="pwa-install-inner">
+      <div class="pwa-install-left">
+        <img src="images/icon-192.png" alt="Ikon Aplikasi Ayam JOSJIS" class="pwa-install-icon" />
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-blue" style="font-size:0.62rem; padding:1px 7px;">APLIKASI HP GRATIS</span>
+            <strong style="font-size:0.84rem; line-height:1.2;">Bisa Diinstal Jadi Aplikasi di HP Anda!</strong>
+          </div>
+          <div id="pwaInstallSubText" style="font-size:0.74rem; color:var(--text-muted); line-height:1.35; margin-top:2px;">Simpan ke layar utama Android &amp; iPhone (tanpa Play Store) agar cek harga ayam harian cukup 1 sentuhan.</div>
+        </div>
+      </div>
+      <div class="pwa-install-actions">
+        <button type="button" class="btn btn-gold btn-sm" id="pwaBannerActionBtn" onclick="App.promptInstallPWA()">
+          <i class="fa-solid fa-download"></i> Install Aplikasi
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px;" onclick="App.dismissPWABanner()" title="Tutup sementara">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- BANNER TUTUP LIBUR (OTOMATIS MUNCUL JIKA ADMIN AKTIFKAN TUTUP LIBUR) -->
   <div class="holiday-banner" id="holidayBanner">
     <div class="holiday-inner">
       <span class="holiday-pill"><i class="fa-solid fa-calendar-xmark"></i> TUTUP LIBUR</span>
       <span id="holidayBannerText">Lapak sedang tutup libur hari ini. Akan buka kembali besok pagi.</span>
+    </div>
+  </div>
+
+  <!-- BANNER LAPAK TUTUP / WAKTU ISTIRAHAT PENJUAL (CHAT & TELEPON NONAKTIF OTOMATIS) -->
+  <div class="closed-rest-banner" id="closedRestBanner" role="status" aria-live="polite">
+    <div class="closed-rest-inner">
+      <span class="closed-rest-pill"><i class="fa-solid fa-moon"></i> LAPAK TUTUP</span>
+      <span id="closedRestBannerText">Mohon maaf, lapak sedang tutup (waktu istirahat penjual). Layanan Chat WA &amp; Telepon sementara dinonaktifkan hingga jam buka.</span>
     </div>
   </div>
 
@@ -125,6 +168,17 @@
       <span class="maintenance-pill"><i class="fa-solid fa-screwdriver-wrench"></i> WEB DALAM PERBAIKAN</span>
       <span id="maintenanceBannerText">Website sedang dalam perbaikan. Pemesanan sementara dinonaktifkan.</span>
       <button type="button" id="maintBannerAdminBtn" class="btn btn-gold btn-sm" style="display:none; min-height:28px; padding:3px 10px; font-size:0.72rem;" onclick="App.openAdminPanel()">Kelola Maintenance</button>
+    </div>
+  </div>
+
+  <!-- BANNER OFFLINE OTOMATIS (MUNCUL JIKA SINYAL INTERNET HP TERPUTUS SAAT MEMBUKA WEB) -->
+  <div class="offline-notice-banner" id="offlineNoticeBanner" role="status" aria-live="polite">
+    <div class="offline-notice-inner">
+      <span class="offline-pill"><i class="fa-solid fa-wifi"></i> OFFLINE</span>
+      <span>Koneksi internet terputus. Harga live tidak dapat diperbarui, namun Anda tetap dapat menelepon kedua lapak.</span>
+      <a href="offline.html" class="btn btn-gold btn-sm" style="min-height:28px; padding:3px 11px; font-size:0.72rem;">
+        <i class="fa-solid fa-phone-volume"></i> Alamat &amp; Telepon Offline
+      </a>
     </div>
   </div>
 
@@ -143,9 +197,11 @@
         </div>
         <div class="hero-cta-row">
           <a href="#produk" class="btn btn-gold"><i class="fa-solid fa-drumstick-bite"></i> Pilih Ayam</a>
-          <button id="heroWaBtn" class="btn btn-wa js-order-btn" onclick="App.openWhatsAppPriceList()"><i class="fa-brands fa-whatsapp"></i> Pesan via WA</button>
-          <a id="heroCallBtn" href="tel:081231502778" class="btn btn-call js-order-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)"><i class="fa-solid fa-phone-volume"></i> Telepon Langsung</a>
+          <button id="heroWaBtn" class="btn btn-wa js-order-btn js-contact-btn" onclick="App.openWhatsAppPriceList()"><i class="fa-brands fa-whatsapp"></i> Pesan via WA</button>
+          <a id="heroCallBtn" href="tel:081231502778" class="btn btn-call js-order-btn js-contact-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)"><i class="fa-solid fa-phone-volume"></i> Telepon Langsung</a>
           <button type="button" class="btn btn-ghost" onclick="App.openBranchSelector(false)" title="Pindah antara Lapak Pak Yadi (No. 121) dan Lapak Mbah Bu Imam (No. 97)"><i class="fa-solid fa-repeat"></i> Ganti Lapak</button>
+          <button type="button" class="btn btn-pwa-hero" id="heroInstallPwaBtn" onclick="App.promptInstallPWA()" title="Pasang Website Jadi Aplikasi di Layar Utama HP"><i class="fa-solid fa-mobile-screen-button"></i> Install Aplikasi</button>
+          <button type="button" class="btn btn-guide-hero" id="heroGuideBtn" onclick="App.openBuyerGuideModal('lapak')" title="Baca Panduan Cara Beli, Pilih Lapak &amp; Install Aplikasi"><i class="fa-solid fa-circle-question"></i> Panduan Pembeli (Cara Pesan &amp; Install)</button>
         </div>
       </div>
 
@@ -163,7 +219,7 @@
             <a id="heroPosterLink" href="#poster-wa" class="btn btn-ghost btn-sm hero-overlay-btn" style="color:#fff; border-color:rgba(255,255,255,0.38);">
               <i class="fa-solid fa-image"></i> Gambar Daftar Harga
             </a>
-            <a id="heroOverlayCallBtn" href="tel:081231502778" class="btn btn-call btn-sm js-order-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)">
+            <a id="heroOverlayCallBtn" href="tel:081231502778" class="btn btn-call btn-sm js-order-btn js-contact-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)">
               <i class="fa-solid fa-phone"></i> 0812-3150-2778
             </a>
           </div>
@@ -252,7 +308,7 @@
           </div>
 
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
-            <button id="posterWaBtn" class="btn btn-wa js-order-btn" style="flex:1;" onclick="PricePosterEngine.sharePosterToWhatsApp('homePricePosterCanvas')">
+            <button id="posterWaBtn" class="btn btn-wa js-order-btn js-contact-btn" style="flex:1;" onclick="PricePosterEngine.sharePosterToWhatsApp('homePricePosterCanvas')">
               <i class="fa-brands fa-whatsapp"></i> Kirim Gambar Harga ke WA
             </button>
             <button class="btn btn-ghost" onclick="PricePosterEngine.downloadPoster('homePricePosterCanvas')">
@@ -337,10 +393,10 @@
           <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">1 klik langsung menelepon tanpa lewat ruang chat. Jika belum terangkat, nomor Anda otomatis tercatat untuk ditelepon balik.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <a href="tel:081231502778" class="btn btn-call js-order-btn js-call-link" onclick="return App.handleCallLinkClick(event)">
+          <a id="mbahBannerCallBtn" href="tel:081231502778" class="btn btn-call js-order-btn js-contact-btn js-call-link" onclick="return App.handleCallLinkClick(event)">
             <i class="fa-solid fa-phone-volume"></i> Telepon Sekarang
           </a>
-          <button type="button" class="btn btn-ghost" onclick="App.copyActivePhone()">
+          <button id="mbahBannerCopyBtn" type="button" class="btn btn-ghost js-contact-btn" onclick="App.copyActivePhone()">
             <i class="fa-solid fa-copy"></i> Salin Nomor
           </button>
         </div>
@@ -380,13 +436,13 @@
           </div>
 
           <div class="loc-btn-group" style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="locWaBtn" class="btn btn-wa js-order-btn" style="flex:1;" onclick="App.openWhatsAppPriceList()">
+            <button id="locWaBtn" class="btn btn-wa js-order-btn js-contact-btn" style="flex:1;" onclick="App.openWhatsAppPriceList()">
               <i class="fa-brands fa-whatsapp"></i> Chat WhatsApp
             </button>
-            <a id="locTelLink" href="tel:085732252033" class="btn btn-gold js-order-btn" style="flex:1;" onclick="return App.handleCallLinkClick(event)">
+            <a id="locTelLink" href="tel:085732252033" class="btn btn-gold js-order-btn js-contact-btn js-call-link" style="flex:1;" onclick="return App.handleCallLinkClick(event)">
               <i class="fa-solid fa-phone-volume"></i> <span id="locTelBtnText">Telepon</span>
             </a>
-            <button id="locCopyPhoneBtn" type="button" class="btn btn-ghost" style="flex:1; display:none;" onclick="App.copyActivePhone()">
+            <button id="locCopyPhoneBtn" type="button" class="btn btn-ghost js-contact-btn" style="flex:1; display:none;" onclick="App.copyActivePhone()">
               <i class="fa-solid fa-copy"></i> Salin Nomor
             </button>
             <a id="locMapsLink" href="https://maps.google.com/?q=Ngagelrejo+Gg.+XVI+No.121+Wonokromo+Surabaya+60245" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="flex:1;">
@@ -424,8 +480,13 @@
           <p style="font-size:0.76rem; color:var(--accent-gold); font-weight:700; margin-top:2px;" id="footerHoursInfo">Setiap Hari: 05.00 – 12.00 WIB</p>
         </div>
       </div>
-      <div style="font-size:0.75rem; color:var(--text-soft);">
-        © 2026 PKM-PI S1 Informatika UHW Perbanas • Achmad Syafiq Nauval
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="App.openBuyerGuideModal('lapak')">
+          <i class="fa-solid fa-book-open" style="color:var(--accent-gold);"></i> Panduan Pembeli
+        </button>
+        <div style="font-size:0.75rem; color:var(--text-soft);">
+          © 2026 PKM-PI S1 Informatika UHW Perbanas • Achmad Syafiq Nauval
+        </div>
       </div>
     </div>
   </footer>
@@ -512,17 +573,20 @@
               <div id="detMaintenanceAlert" class="det-maintenance-alert">
                 <i class="fa-solid fa-screwdriver-wrench"></i> <strong>Web Dalam Perbaikan:</strong> Anda tetap dapat melihat info produk & harga, namun pemesanan sementara dinonaktifkan.
               </div>
+              <div id="detClosedAlert" class="det-closed-alert">
+                <i class="fa-solid fa-moon"></i> <span id="detClosedAlertText"><strong>Lapak Sedang Tutup:</strong> Chat WA &amp; Telepon sementara dinonaktifkan agar tidak mengganggu waktu istirahat penjual.</span>
+              </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <a href="tel:081231502778" class="btn btn-call js-order-btn js-call-link" style="flex:1.2; display:none;" id="detCallDirectBtn" onclick="return App.handleCallLinkClick(event)">
+                <a href="tel:081231502778" class="btn btn-call js-order-btn js-contact-btn js-call-link" style="flex:1.2; display:none;" id="detCallDirectBtn" onclick="return App.handleCallLinkClick(event)">
                   <i class="fa-solid fa-phone-volume"></i> Telepon Langsung
                 </a>
                 <button type="button" class="btn btn-gold js-order-btn" style="flex:1;" id="detAddCartBtn" onclick="App.addDetailToCart()">
                   <i class="fa-solid fa-cart-plus"></i> <span id="detAddCartText">+ Masukkan Keranjang</span>
                 </button>
-                <button type="button" class="btn btn-wa js-order-btn" style="flex:1;" id="detBuyWABtn" onclick="App.orderDetailViaWA()">
+                <button type="button" class="btn btn-wa js-order-btn js-contact-btn" style="flex:1;" id="detBuyWABtn" onclick="App.orderDetailViaWA()">
                   <i class="fa-brands fa-whatsapp" style="font-size:1.1rem;"></i> Beli Langsung WA
                 </button>
-                <button type="button" class="btn btn-ghost btn-sm js-order-btn" id="detShareCardBtn" onclick="App.shareDetailCardWA()">
+                <button type="button" class="btn btn-ghost btn-sm js-order-btn js-contact-btn" id="detShareCardBtn" onclick="App.shareDetailCardWA()">
                   <i class="fa-solid fa-image"></i> Gambar Harga
                 </button>
               </div>
@@ -606,6 +670,22 @@
         <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:14px;">
           Masuk sebagai Admin untuk mengubah <strong>Harga Terbaru</strong>, <strong>Status Buka / Tutup Libur</strong>, <strong>Laporan Omzet & Laba Bersih</strong>, serta <strong>Kelola Ulasan</strong> di Firebase.
         </p>
+
+        <!-- LOGIN CEPAT SIDIK JARI / BIOMETRIK (OTOMATIS AKTIF JIKA SUDAH DIDAFTARKAN DI PANEL ADMIN) -->
+        <div id="admBioLoginBox" class="bio-login-box" style="display:none;">
+          <button type="button" id="btnAdminBiometricLogin" class="btn btn-bio-login" onclick="App.loginWithBiometric()">
+            <i class="fa-solid fa-fingerprint" style="font-size:1.3rem;"></i>
+            <span>Masuk Cepat dengan Sidik Jari</span>
+          </button>
+          <div id="admBioLoginSub" class="bio-login-sub">Gunakan sidik jari / biometrik perangkat terdaftar tanpa mengetik password.</div>
+          <div class="bio-divider"><span>atau masuk dengan password</span></div>
+        </div>
+
+        <div id="admBioSetupHint" class="bio-setup-hint" style="display:none;">
+          <i class="fa-solid fa-fingerprint" style="color:var(--accent-gold);"></i>
+          <span id="admBioSetupHintText">Tip: Setelah login, Anda bisa mendaftarkan sidik jari di <strong>Panel Admin → Tab Sidik Jari</strong> agar masuk cukup 1 sentuhan.</span>
+        </div>
+
         <form onsubmit="App.handleAdminLogin(event)">
           <div class="form-group">
             <label class="form-label">Username Admin</label>
@@ -669,6 +749,8 @@
           <button class="tab-btn" id="admTabBtn_reviews" onclick="App.switchAdminTab('reviews', this)">⭐ Hapus Ulasan (<span id="admRevCountBadge">0</span>)</button>
           <button class="tab-btn" id="admTabBtn_poster" onclick="App.switchAdminTab('poster', this)">🖼️ Poster Harga</button>
           <button class="tab-btn" id="admTabBtn_maintenance" onclick="App.switchAdminTab('maintenance', this)">🛠️ Maintenance <span class="badge badge-green" id="admMaintTabBadge" style="font-size:0.62rem; padding:1px 6px; margin-left:4px;">OFF</span></button>
+          <button class="tab-btn" id="admTabBtn_biometric" onclick="App.switchAdminTab('biometric', this)">👆 Sidik Jari <span class="badge badge-gold" id="admBioTabBadge" style="font-size:0.62rem; padding:1px 6px; margin-left:4px;">BELUM</span></button>
+          <button class="tab-btn" id="admTabBtn_account" onclick="App.switchAdminTab('account', this)">🔐 Akun Admin</button>
         </div>
 
         <!-- TAB 1: HARGA & STATUS TERSEDIA / HABIS -->
@@ -792,7 +874,7 @@
 
               <div class="form-group">
                 <label class="form-label">Catatan Struk (Opsional)</label>
-                <input type="text" id="rcpNote" class="form-control" placeholder="Contoh: Ambil langsung di lapak pagi ini" oninput="App.renderReceiptPreview()" />
+                <input type="text" id="rcpNote" class="form-control" placeholder="" oninput="App.renderReceiptPreview()" />
               </div>
 
               <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:var(--bg-elevated); margin-bottom:12px;">
@@ -1075,11 +1157,13 @@
                 Otomatis mengikuti harga terbaru dan status operasional / Tutup Libur dari Firebase.
               </p>
               <div class="form-group">
-                <label class="form-label">Pilih Tema Desain Poster</label>
-                <div class="pill-group">
-                  <button class="pill active" onclick="App.setPosterTheme('dark', this)">Dark Elegan</button>
-                  <button class="pill" onclick="App.setPosterTheme('light', this)">Clean Putih</button>
-                  <button class="pill" onclick="App.setPosterTheme('gold', this)">Gold Premium</button>
+                <label class="form-label">Pilih Tema Desain Poster (5 Tema)</label>
+                <div class="pill-group" id="posterThemePills">
+                  <button type="button" class="pill active" data-theme="dark" onclick="App.setPosterTheme('dark', this)">Dark Elegan</button>
+                  <button type="button" class="pill" data-theme="light" onclick="App.setPosterTheme('light', this)">Clean Putih</button>
+                  <button type="button" class="pill" data-theme="gold" onclick="App.setPosterTheme('gold', this)">Gold Premium</button>
+                  <button type="button" class="pill" data-theme="emerald" onclick="App.setPosterTheme('emerald', this)">Hijau Segar</button>
+                  <button type="button" class="pill" data-theme="crimson" onclick="App.setPosterTheme('crimson', this)">Merah Promo</button>
                 </div>
               </div>
               <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
@@ -1088,9 +1172,6 @@
                 </button>
                 <button class="btn btn-gold" onclick="PricePosterEngine.downloadPoster('adminPricePosterCanvas')">
                   <i class="fa-solid fa-download"></i> Unduh Gambar PNG Resolusi Tinggi
-                </button>
-                <button class="btn btn-ghost" onclick="App.copyDailyPriceText()">
-                  <i class="fa-solid fa-copy"></i> Salin Teks Daftar Harga WA
                 </button>
               </div>
             </div>
@@ -1152,6 +1233,168 @@
               <button type="submit" class="btn btn-gold" style="flex:1;"><i class="fa-solid fa-cloud-arrow-up"></i> Simpan Pengaturan Maintenance ke Firebase</button>
             </div>
           </form>
+        </div>
+
+        <!-- TAB 7: PENGATURAN LOGIN CEPAT SIDIK JARI / BIOMETRIK ADMIN -->
+        <div id="admTab_biometric" class="adm-tab-pane" style="display:none;">
+          <div class="bio-status-card" id="admBioStatusCard">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                <h4 style="font-size:1rem;"><i class="fa-solid fa-fingerprint" style="color:var(--accent-gold);"></i> Login Cepat Sidik Jari Admin (WebAuthn)</h4>
+                <span class="badge badge-gold" id="admBioStatusBadge">MEMERIKSA SENSOR...</span>
+              </div>
+              <p style="font-size:0.8rem; color:var(--text-muted);" id="admBioStatusDesc">
+                Daftarkan sidik jari HP (Android/iPhone) atau Windows Hello / Touch ID laptop Anda agar masuk Panel Admin cukup 1 sentuhan tanpa mengetik password.
+              </p>
+            </div>
+            <button type="button" id="admBioToggleGlobalBtn" class="btn btn-ghost btn-sm" onclick="App.toggleBiometricGlobal()">
+              <i class="fa-solid fa-shield-halved"></i> Nonaktifkan Sementara
+            </button>
+          </div>
+
+          <div class="grid-2" style="align-items:start;">
+            <div class="card" style="padding:18px;">
+              <h4 style="margin-bottom:8px; font-size:0.96rem;"><i class="fa-solid fa-user-plus" style="color:var(--accent-green);"></i> Daftarkan Sidik Jari Perangkat Ini</h4>
+              <p style="font-size:0.79rem; color:var(--text-muted); margin-bottom:13px;">
+                Data sidik jari disimpan aman secara terenkripsi di chip perangkat Anda (tidak pernah keluar ke internet). Password Admin tetap berlaku sebagai cadangan.
+              </p>
+
+              <div class="form-group">
+                <label class="form-label">Nama Perangkat / Pemilik Sidik Jari</label>
+                <input type="text" id="bioDeviceNameInput" class="form-control" placeholder="Contoh: HP Pak Yadi / Laptop Admin" />
+              </div>
+
+              <label class="bio-auto-check">
+                <input type="checkbox" id="bioAutoPromptChk" onchange="App.toggleBiometricAutoPrompt(this.checked)" />
+                <span>Otomatis tampilkan scan sidik jari saat klik tombol <strong>Admin</strong></span>
+              </label>
+
+              <div style="display:flex; flex-direction:column; gap:9px; margin-top:14px;">
+                <button type="button" id="btnRegisterBiometric" class="btn btn-bio-login" onclick="App.registerAdminBiometric()">
+                  <i class="fa-solid fa-fingerprint" style="font-size:1.2rem;"></i> Daftarkan Sidik Jari Perangkat Ini
+                </button>
+                <button type="button" id="btnTestBiometric" class="btn btn-ghost btn-sm" style="display:none;" onclick="App.testAdminBiometric()">
+                  <i class="fa-solid fa-circle-check"></i> Uji Coba Scan Sidik Jari Sekarang
+                </button>
+              </div>
+
+              <div id="bioEnvWarning" class="bio-env-warning" style="display:none;"></div>
+            </div>
+
+            <div class="card" style="padding:18px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <div>
+                  <h4 style="font-size:0.96rem;"><i class="fa-solid fa-mobile-screen-button" style="color:var(--accent-blue);"></i> Perangkat Sidik Jari Terdaftar</h4>
+                  <p style="font-size:0.76rem; color:var(--text-muted);">Cabut akses sidik jari perangkat kapan saja bila HP ganti atau hilang.</p>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" onclick="App.clearAllBiometrics()">
+                  <i class="fa-solid fa-trash-can"></i> Hapus Semua
+                </button>
+              </div>
+              <div id="admBioDevicesList" style="display:flex; flex-direction:column; gap:9px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 8: PENGATURAN AKUN ADMIN (UBAH USERNAME & PASSWORD TERSIMPAN KE FIREBASE) -->
+        <div id="admTab_account" class="adm-tab-pane" style="display:none;">
+          <div class="acc-status-card" id="admAccountStatusCard">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                <h4 style="font-size:1rem;"><i class="fa-solid fa-user-shield" style="color:var(--accent-gold);"></i> Keamanan Akun Login Admin</h4>
+                <span class="badge badge-gold" id="admAccPasswordStatusBadge">PASSWORD BAWAAN</span>
+              </div>
+              <p style="font-size:0.8rem; color:var(--text-muted);" id="admAccStatusDesc">
+                1 akun Admin ini digunakan untuk mengelola <strong>Lapak Pak Yadi (No. 121)</strong> dan <strong>Lapak Bu Imam (No. 97)</strong>. Password disimpan dalam bentuk terenkripsi (SHA-256) di Firebase.
+              </p>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.72rem; color:var(--text-muted);">Username Aktif:</div>
+              <div class="mono" id="admAccCurrentUsername" style="font-size:0.98rem; font-weight:800; color:var(--accent-gold);">Suyadi</div>
+              <div style="font-size:0.69rem; color:var(--text-soft); margin-top:2px;" id="admAccUpdatedAt">Belum pernah diubah</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:start;">
+            <form class="card" style="padding:18px;" onsubmit="App.saveAdminCredentials(event)">
+              <h4 style="margin-bottom:8px; font-size:0.96rem;"><i class="fa-solid fa-key" style="color:var(--accent-green);"></i> Ubah Username &amp; Password Admin</h4>
+              <p style="font-size:0.79rem; color:var(--text-muted); margin-bottom:13px;">
+                Masukkan password lama terlebih dahulu untuk verifikasi. Jika hanya ingin mengganti username, kolom password baru boleh dikosongkan.
+              </p>
+
+              <div class="form-group">
+                <label class="form-label">Password Admin Saat Ini (Wajib)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="password" id="accCurPass" class="form-control" placeholder="Masukkan password saat ini" autocomplete="current-password" required />
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="App.toggleInputVisibility('accCurPass', 'accCurPassEye')" title="Lihat / Sembunyikan">
+                    <i class="fa-solid fa-eye" id="accCurPassEye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Username Admin Baru</label>
+                <input type="text" id="accNewUsername" class="form-control" placeholder="Minimal 3 karakter tanpa spasi" minlength="3" maxlength="32" autocomplete="username" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Password Baru (Opsional — Minimal 6 Karakter)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="password" id="accNewPass" class="form-control" placeholder="Kosongkan jika tidak ganti password" autocomplete="new-password" oninput="App.updatePasswordStrengthUI()" />
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="App.toggleInputVisibility('accNewPass', 'accNewPassEye')" title="Lihat / Sembunyikan">
+                    <i class="fa-solid fa-eye" id="accNewPassEye"></i>
+                  </button>
+                </div>
+                <div class="pw-strength-wrap" id="accPwStrengthWrap" style="display:none;">
+                  <div class="pw-strength-track"><div class="pw-strength-bar" id="accPwStrengthBar"></div></div>
+                  <span id="accPwStrengthText" style="font-size:0.72rem; font-weight:700;"></span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Ulangi Password Baru</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="password" id="accConfirmPass" class="form-control" placeholder="Ketik ulang password baru" autocomplete="new-password" />
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="App.toggleInputVisibility('accConfirmPass', 'accConfirmPassEye')" title="Lihat / Sembunyikan">
+                    <i class="fa-solid fa-eye" id="accConfirmPassEye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <label class="bio-auto-check" style="margin-bottom:14px;">
+                <input type="checkbox" id="accRevokeBioOnChangeChk" />
+                <span>Cabut juga semua sidik jari terdaftar setelah ganti password (opsional untuk keamanan ekstra)</span>
+              </label>
+
+              <button type="submit" id="btnSaveAdminCreds" class="btn btn-gold" style="width:100%;">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Username &amp; Password ke Firebase
+              </button>
+            </form>
+
+            <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:13px;">
+              <div>
+                <h4 style="margin-bottom:6px; font-size:0.96rem;"><i class="fa-solid fa-shield-halved" style="color:var(--accent-blue);"></i> Info Keamanan &amp; Sinkronisasi</h4>
+                <ul class="guide-mini-list" style="margin-top:8px;">
+                  <li>Perubahan username &amp; password langsung tersimpan ke <strong>Firebase Realtime Database</strong> dan langsung berlaku di semua HP &amp; laptop.</li>
+                  <li>Password baru tidak disimpan dalam teks biasa — diacak terlebih dahulu memakai enkripsi <strong>SHA-256 + Salt acak</strong>.</li>
+                  <li>Berlaku otomatis untuk <strong>Lapak Pak Yadi (No. 121)</strong> dan <strong>Lapak Bu Imam (No. 97)</strong>.</li>
+                  <li>Disarankan catat username &amp; password baru Anda di tempat aman, atau daftarkan juga <strong>Sidik Jari</strong> di tab sebelah.</li>
+                </ul>
+              </div>
+
+              <div class="acc-reset-box">
+                <div style="font-size:0.82rem; font-weight:800; color:#fda4af; margin-bottom:4px;">
+                  <i class="fa-solid fa-rotate-left"></i> Kembalikan ke Akun Bawaan
+                </div>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:10px; line-height:1.45;">
+                  Mengembalikan username dan password Admin kembali ke pengaturan bawaan awal di Firebase.
+                </p>
+                <button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="App.resetAdminCredentialsToDefault()">
+                  <i class="fa-solid fa-rotate-left"></i> Reset Akun Admin ke Bawaan
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1221,6 +1464,11 @@
           <span><strong>Catatan Hitung Mandiri (Lapak Mbah):</strong> Daftar ini hanya membantu Anda menghitung total belanja agar mudah dibacakan saat menelepon <strong>Bu Imam (<span class="mono" id="cartMbahPhoneTipNum">0812-3150-2778</span>)</strong>. Tidak mengirim pesan chat.</span>
         </div>
 
+        <!-- Info Jika Lapak Tutup / Waktu Istirahat Penjual -->
+        <div id="cartClosedAlert" class="det-closed-alert" style="margin-bottom:12px;">
+          <i class="fa-solid fa-moon"></i> <span id="cartClosedAlertText"><strong>Lapak Sedang Tutup:</strong> Tombol Checkout WA &amp; Telepon sementara dinonaktifkan agar tidak mengganggu waktu istirahat penjual.</span>
+        </div>
+
         <!-- Bar Pilih Semua Ala Shopee -->
         <div class="cart-toolbar" id="cartToolbar" style="display:none;">
           <label class="shopee-check-label">
@@ -1254,7 +1502,7 @@
           </div>
           <div class="form-group" style="margin-bottom:10px;">
             <label class="form-label">Catatan Tambahan Pesanan (Opsional)</label>
-            <input type="text" id="cartBuyerNote" class="form-control" placeholder="Contoh: Ambil jam 07.30 pagi, pisahkan plastik dada dan ceker" />
+            <input type="text" id="cartBuyerNote" class="form-control" placeholder="" />
           </div>
           <div class="pickup-only-note" style="margin-bottom:0;">
             <i class="fa-solid fa-store"></i> <span><strong>Ambil Langsung di Lapak:</strong> Mohon maaf kami tidak menerima pengiriman. Harga otomatis mengikuti harga terbaru di Firebase.</span>
@@ -1273,10 +1521,10 @@
             <strong class="mono" id="cartTotalPrice" style="font-size:1.3rem; color:var(--accent-gold);">Rp 0</strong>
           </div>
         </div>
-        <button type="button" class="btn btn-wa js-order-btn" id="cartCheckoutBtn" onclick="App.checkoutCartViaWA()" style="min-width:210px;">
+        <button type="button" class="btn btn-wa js-order-btn js-contact-btn" id="cartCheckoutBtn" onclick="App.checkoutCartViaWA()" style="min-width:210px;">
           <i class="fa-brands fa-whatsapp" style="font-size:1.1rem;"></i> Checkout (<span id="cartCheckoutBtnCount">0</span>)
         </button>
-        <a href="tel:081231502778" class="btn btn-call js-order-btn js-call-link" id="cartCallDirectBtn" style="min-width:225px; display:none;" onclick="return App.handleCallLinkClick(event)">
+        <a href="tel:081231502778" class="btn btn-call js-order-btn js-contact-btn js-call-link" id="cartCallDirectBtn" style="min-width:225px; display:none;" onclick="return App.handleCallLinkClick(event)">
           <i class="fa-solid fa-phone-volume"></i> <span id="cartCallDirectText">Telepon Bu Imam (0812-3150-2778)</span>
         </a>
       </div>
@@ -1367,12 +1615,37 @@
             </button>
           </div>
         </div>
+
+        <!-- INFO INSTALL APLIKASI LANGSUNG DI AWAL (POP-UP PILIH LAPAK) -->
+        <div class="branch-pwa-promo" id="branchPwaPromo">
+          <div class="branch-pwa-promo-left">
+            <img src="images/icon-192.png" alt="Ikon Aplikasi Ayam JOSJIS" class="branch-pwa-promo-icon" />
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
+                <span class="badge badge-green" style="font-size:0.62rem; padding:1px 7px;"><i class="fa-solid fa-circle-check"></i> BISA DIINSTAL DI HP</span>
+                <strong style="font-size:0.86rem;">Simpan Website Ini Jadi Aplikasi!</strong>
+              </div>
+              <div id="branchPwaPromoDesc" style="font-size:0.75rem; color:var(--text-muted); line-height:1.4;">
+                Bisa langsung dipasang ke layar utama <strong>Android &amp; iPhone</strong> (gratis, ringan, tanpa Play Store / App Store) untuk cek harga ayam terbaru setiap pagi.
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm branch-pwa-promo-btn" id="branchPwaInstallBtn" onclick="App.promptInstallPWA()">
+            <i class="fa-solid fa-download"></i> Install Aplikasi HP
+          </button>
+        </div>
+
+        <div style="margin-top:12px; display:flex; justify-content:center;">
+          <button type="button" class="btn btn-guide-hero btn-sm" style="width:100%;" onclick="App.openBuyerGuideModal('lapak')">
+            <i class="fa-solid fa-book-open"></i> Baru Pertama Kali? Lihat Panduan Pembeli (Cara Pesan &amp; Install)
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ==================== TOMBOL MENGAMBANG KHUSUS TELEPON LANGSUNG (MODE LAPAK MBAH) ==================== -->
-  <a id="floatingCallMbah" href="tel:081231502778" class="floating-call-fab js-order-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)" title="Telepon Langsung Lapak Mbah (0812-3150-2778)" aria-label="Telepon Langsung Lapak Mbah">
+  <a id="floatingCallMbah" href="tel:081231502778" class="floating-call-fab js-order-btn js-contact-btn js-call-link" style="display:none;" onclick="return App.handleCallLinkClick(event)" title="Telepon Langsung Lapak Mbah (0812-3150-2778)" aria-label="Telepon Langsung Lapak Mbah">
     <i class="fa-solid fa-phone"></i>
   </a>
 
@@ -1381,7 +1654,7 @@
     <button class="fab-btn fab-ai" onclick="FiqBotAI.toggle()" title="Tanya FiqBot AI">
       <i class="fa-solid fa-robot"></i>
     </button>
-    <button id="fabWaBtn" class="fab-btn fab-wa js-order-btn" onclick="App.openWhatsAppPriceList()" title="Chat WhatsApp — Harga Terbaru">
+    <button id="fabWaBtn" class="fab-btn fab-wa js-order-btn js-contact-btn" onclick="App.openWhatsAppPriceList()" title="Chat WhatsApp — Harga Terbaru">
       <i class="fa-brands fa-whatsapp"></i>
       <span class="fab-dot"></span>
     </button>
@@ -1415,6 +1688,322 @@ Kami khusus menjual Daging Ayam Potong Horen segar. Silakan tanya harga terbaru,
       <input type="text" id="chatInput" class="form-control" placeholder="Tanya harga, resep, atau gizi..." style="padding:8px 11px;" />
       <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
     </form>
+  </div>
+
+
+  <!-- ==================== MODAL PANDUAN PEMBELI (CARA PILIH LAPAK, INSTALL & PESAN) ==================== -->
+  <div class="modal-overlay" id="buyerGuideModal" role="dialog" aria-modal="true" aria-labelledby="buyerGuideTitle">
+    <div class="modal-box" style="max-width:740px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="guide-head-icon">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div>
+            <h3 id="buyerGuideTitle" style="font-weight:800; font-size:1.05rem; line-height:1.2;">Panduan Pembeli — Ayam Potong JOSJIS &amp; Bu Imam</h3>
+            <div style="font-size:0.73rem; color:var(--text-muted);">Cara pilih lapak, pasang aplikasi di HP, dan cara pesan di kedua lapak</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="App.closeModal('buyerGuideModal')">
+          <i class="fa-solid fa-xmark"></i> Tutup
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Info Penting Umum -->
+        <div class="guide-highlight-strip">
+          <i class="fa-solid fa-store" style="color:var(--accent-gold); font-size:1.05rem; flex-shrink:0; margin-top:2px;"></i>
+          <div>
+            <strong>Penting:</strong> Kedua lapak menjual daging ayam potong horen segar halal setiap hari (<strong id="guideHoursGeneral">06.00 – 11.00 WIB</strong>). <strong>Mohon maaf belum melayani pengiriman</strong> — pesanan diambil langsung di lapak.
+          </div>
+        </div>
+
+        <!-- 4 Tab Panduan Utama -->
+        <div class="tab-bar guide-tabs" role="tablist">
+          <button type="button" class="tab-btn active" id="guideTabBtn_lapak" onclick="App.switchBuyerGuideTab('lapak')">1. Pilih Lapak</button>
+          <button type="button" class="tab-btn" id="guideTabBtn_install" onclick="App.switchBuyerGuideTab('install')">2. Install Aplikasi</button>
+          <button type="button" class="tab-btn" id="guideTabBtn_josjis" onclick="App.switchBuyerGuideTab('josjis')">3. Pesan JOSJIS (WA)</button>
+          <button type="button" class="tab-btn" id="guideTabBtn_buimam" onclick="App.switchBuyerGuideTab('buimam')">4. Telepon Bu Imam</button>
+        </div>
+
+        <!-- PANE 1: CARA PILIH & GANTI LAPAK -->
+        <div id="guidePane_lapak" class="guide-pane">
+          <h4 class="guide-pane-title"><i class="fa-solid fa-store" style="color:var(--accent-gold);"></i> Cara Pilih &amp; Pindah Lapak (1 Web untuk 2 Lapak)</h4>
+          <p class="guide-pane-desc">
+            Website ini melayani 2 lapak ayam potong segar di Gg. XVI Ngagelrejo, Surabaya. Pilih lapak sesuai cara pesan yang paling nyaman untuk Anda:
+          </p>
+
+          <div class="guide-compare-grid">
+            <div class="guide-branch-box">
+              <span class="badge badge-gold" style="margin-bottom:6px;">LAPAK 1 • PAK YADI</span>
+              <h5 id="guideAyahName" style="font-size:0.96rem; font-weight:800; margin-bottom:4px;">Ayam Potong JOSJIS</h5>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;" id="guideAyahAddr">Gg. XVI No. 121, Ngagelrejo, Wonokromo, Surabaya</div>
+              <ul class="guide-mini-list">
+                <li>Pesan lewat <strong>Chat WhatsApp</strong> (<span class="mono" id="guideAyahPhone">0857-3225-2033</span>)</li>
+                <li>Tersedia <strong>Keranjang Belanja</strong> &amp; Struk Digital</li>
+                <li>Tersedia Ulasan Pelanggan &amp; Asisten FiqBot AI</li>
+              </ul>
+            </div>
+
+            <div class="guide-branch-box is-mbah">
+              <span class="badge badge-green" style="margin-bottom:6px;">LAPAK 2 • BU IMAM (MBAH)</span>
+              <h5 id="guideMbahName" style="font-size:0.96rem; font-weight:800; margin-bottom:4px;">Ayam Potong Bu Imam</h5>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;" id="guideMbahAddr">Gg. XVI No. 97, Ngagelrejo, Wonokromo, Surabaya</div>
+              <ul class="guide-mini-list">
+                <li>Khusus <strong>Telepon Langsung</strong> (<span class="mono" id="guideMbahPhone">0812-3150-2778</span>)</li>
+                <li><strong>Tidak menerima chat WA</strong> agar pesanan langsung terdengar</li>
+                <li>Tersedia <strong>Kalkulator Hitung Belanja</strong> mandiri</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ios-steps" style="margin-top:12px;">
+            <div class="ios-step-row">
+              <span class="step-num">1</span>
+              <span>Saat pertama membuka website, langsung pilih kartu <strong>Lapak Pak Yadi (No. 121)</strong> atau <strong>Lapak Bu Imam (No. 97)</strong>.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">2</span>
+              <span>Ingin pindah lapak sewaktu-waktu? Cukup tekan tombol <strong>Lapak: Pak Yadi / Bu Imam ⇄</strong> di bagian atas atau tombol <strong>Ganti Lapak</strong>.</span>
+            </div>
+          </div>
+
+          <div class="guide-action-row">
+            <button type="button" class="btn btn-gold btn-sm" onclick="App.closeModal('buyerGuideModal'); App.openBranchSelector(false);">
+              <i class="fa-solid fa-repeat"></i> Buka Pilihan Lapak Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- PANE 2: CARA INSTAL APLIKASI DI HP -->
+        <div id="guidePane_install" class="guide-pane" style="display:none;">
+          <h4 class="guide-pane-title"><i class="fa-solid fa-mobile-screen-button" style="color:var(--accent-blue);"></i> Cara Instal Website Jadi Aplikasi di HP (Gratis)</h4>
+          <p class="guide-pane-desc">
+            Anda tidak perlu mencari di Play Store atau App Store. Website ini ringan dan bisa langsung disimpan sebagai ikon aplikasi di layar utama HP Anda:
+          </p>
+
+          <div class="guide-compare-grid">
+            <div class="guide-branch-box">
+              <span class="badge badge-green" style="margin-bottom:8px;"><i class="fa-brands fa-android"></i> HP ANDROID (CHROME)</span>
+              <div class="ios-steps">
+                <div class="ios-step-row">
+                  <span class="step-num">1</span>
+                  <span>Jika membuka link dari <strong>WhatsApp</strong>, tekan titik tiga <strong>⋮</strong> di kanan atas lalu pilih <strong>Buka di Chrome</strong>.</span>
+                </div>
+                <div class="ios-step-row">
+                  <span class="step-num">2</span>
+                  <span>Tekan tombol <strong>Install Aplikasi</strong> di bagian atas web, atau tekan menu <strong>⋮</strong> Chrome → pilih <strong>Install Aplikasi / Tambahkan ke Layar Utama</strong>.</span>
+                </div>
+                <div class="ios-step-row">
+                  <span class="step-num">3</span>
+                  <span>Tekan <strong>Install / Tambah</strong>. Ikon <strong>Ayam JOSJIS</strong> langsung muncul di layar HP Anda.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="guide-branch-box">
+              <span class="badge badge-blue" style="margin-bottom:8px;"><i class="fa-brands fa-apple"></i> IPHONE / IPAD (SAFARI)</span>
+              <div class="ios-steps">
+                <div class="ios-step-row">
+                  <span class="step-num">1</span>
+                  <span>Pastikan link website dibuka menggunakan browser <strong>Safari</strong>.</span>
+                </div>
+                <div class="ios-step-row">
+                  <span class="step-num">2</span>
+                  <span>Tekan ikon <strong>Bagikan (Share)</strong> <i class="fa-solid fa-arrow-up-from-bracket" style="color:var(--accent-blue);"></i> di bawah layar, geser ke bawah, lalu pilih <strong>Tambahkan ke Layar Utama</strong>.</span>
+                </div>
+                <div class="ios-step-row">
+                  <span class="step-num">3</span>
+                  <span>Tekan <strong>Tambah (Add)</strong> di pojok kanan atas. Aplikasi siap dipakai kapan saja.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-action-row">
+            <button type="button" class="btn btn-gold btn-sm" onclick="App.closeModal('buyerGuideModal'); App.promptInstallPWA();">
+              <i class="fa-solid fa-download"></i> Coba Install Aplikasi Sekarang
+            </button>
+          </div>
+        </div>
+
+        <!-- PANE 3: CARA PESAN VIA WA DI LAPAK JOSJIS -->
+        <div id="guidePane_josjis" class="guide-pane" style="display:none;">
+          <h4 class="guide-pane-title"><i class="fa-brands fa-whatsapp" style="color:var(--accent-wa);"></i> Cara Pesan via WhatsApp — Lapak JOSJIS (Pak Yadi • No. 121)</h4>
+          <p class="guide-pane-desc">
+            Cocok bagi Anda yang ingin memilih beberapa potongan ayam, melihat total harga otomatis, dan mengirim daftar pesanan langsung ke WhatsApp Pak Yadi.
+          </p>
+
+          <div class="ios-steps">
+            <div class="ios-step-row">
+              <span class="step-num">1</span>
+              <span>Pastikan posisi lapak aktif berada di <strong>Lapak: Pak Yadi (Ayam Potong JOSJIS)</strong>.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">2</span>
+              <span>Cek harga terbaru hari ini di katalog. Klik foto produk jika ingin membaca <strong>deskripsi, manfaat kesehatan, kandungan gizi</strong>, atau memilih jenis potongan (Potong 4/8/12/Fillet).</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">3</span>
+              <span><strong>Beli 1 jenis:</strong> Klik foto produk → atur jumlah kg → tekan <strong>Beli Langsung WA</strong>.<br><strong>Beli banyak jenis sekaligus:</strong> Tekan <strong>+ Keranjang</strong> pada tiap produk → buka <strong>Keranjang</strong> → tekan <strong>Checkout</strong>.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">4</span>
+              <span>WhatsApp akan terbuka otomatis berisi rincian pesanan &amp; nomor struk masuk ke <strong class="mono" id="guideAyahPhoneStep">0857-3225-2033</strong>. Tekan <strong>Kirim</strong> di WhatsApp.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">5</span>
+              <span><strong>Datang langsung ke Lapak No. 121</strong> (<span id="guideAyahHoursStep">06.00 – 11.00 WIB</span>) untuk mengambil ayam segar dan melakukan pembayaran di lapak.</span>
+            </div>
+          </div>
+
+          <div class="guide-note-box">
+            <i class="fa-solid fa-moon" style="color:var(--accent-gold);"></i>
+            <span>Saat lapak sedang <strong>Tutup / Tutup Libur</strong>, tombol Chat WA otomatis dinonaktifkan agar tidak mengganggu waktu istirahat penjual. Anda tetap bisa mengecek harga &amp; resep masakan ayam kapan saja.</span>
+          </div>
+
+          <div class="guide-action-row">
+            <button type="button" class="btn btn-wa btn-sm" onclick="App.openGuideBranchAction('ayah')">
+              <i class="fa-solid fa-drumstick-bite"></i> Masuk ke Lapak JOSJIS (Pak Yadi)
+            </button>
+          </div>
+        </div>
+
+        <!-- PANE 4: CARA TELEPON DI LAPAK BU IMAM -->
+        <div id="guidePane_buimam" class="guide-pane" style="display:none;">
+          <h4 class="guide-pane-title"><i class="fa-solid fa-phone-volume" style="color:var(--accent-green);"></i> Cara Pesan via Telepon Langsung — Lapak Bu Imam (No. 97)</h4>
+          <p class="guide-pane-desc">
+            Lapak Mbah (Bu Imam) dibuat khusus agar praktis bagi pembeli maupun penjual — <strong>1 klik langsung menelepon</strong> tanpa perlu mengetik pesan chat.
+          </p>
+
+          <div class="ios-steps">
+            <div class="ios-step-row">
+              <span class="step-num">1</span>
+              <span>Pastikan posisi lapak aktif berada di <strong>Lapak: Bu Imam (Ayam Potong Bu Imam • No. 97)</strong>.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">2</span>
+              <span>Lihat daftar harga daging ayam horen terbaru di katalog produk.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">3</span>
+              <span><em>(Opsional)</em> Tekan tombol <strong>+ Hitung</strong> pada potongan ayam yang diinginkan agar website menghitung total perkiraan belanja Anda — sangat membantu untuk dibacakan saat menelepon.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">4</span>
+              <span>Tekan tombol hijau <strong>Telepon Langsung</strong> untuk menghubungi <strong class="mono" id="guideMbahPhoneStep">0812-3150-2778</strong> dan sampaikan pesanan Anda secara langsung.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">5</span>
+              <span><strong>Datang langsung ke Lapak No. 97</strong> (<span id="guideMbahHoursStep">06.00 – 11.00 WIB</span>) untuk mengambil ayam potong segar Anda.</span>
+            </div>
+          </div>
+
+          <div class="guide-note-box">
+            <i class="fa-solid fa-comment-slash" style="color:#fb7185;"></i>
+            <span><strong>Tidak Menerima Chat WA &amp; Pengiriman:</strong> Khusus Lapak Bu Imam hanya melayani panggilan telepon langsung atau datang ke lapak. Jika telepon belum terangkat saat lapak ramai, nomor Anda otomatis tercatat untuk ditelepon balik.</span>
+          </div>
+
+          <div class="guide-action-row">
+            <button type="button" class="btn btn-call btn-sm" onclick="App.openGuideBranchAction('mbah')">
+              <i class="fa-solid fa-phone-volume"></i> Masuk ke Lapak Bu Imam (No. 97)
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigasi Langkah Sebelumnya / Berikutnya -->
+        <div class="guide-footer-nav">
+          <button type="button" class="btn btn-ghost btn-sm" id="guidePrevBtn" onclick="App.stepBuyerGuide(-1)">
+            <i class="fa-solid fa-arrow-left"></i> Sebelumnya
+          </button>
+          <span class="mono" id="guideStepCounter" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">1 / 4</span>
+          <button type="button" class="btn btn-gold btn-sm" id="guideNextBtn" onclick="App.stepBuyerGuide(1)">
+            Berikutnya <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PANDUAN INSTALL APLIKASI DI HP (ANDROID & IPHONE) ==================== -->
+  <div class="modal-overlay" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="images/icon-192.png" alt="Ikon Aplikasi" style="width:38px; height:38px; border-radius:10px; border:1px solid rgba(245,158,11,0.45);" />
+          <div>
+            <h3 id="iosInstallTitle" style="font-weight:800; font-size:1rem;">Install Aplikasi Ayam JOSJIS di HP</h3>
+            <div style="font-size:0.72rem; color:var(--text-muted);">Gratis, ringan &amp; tersimpan langsung di layar utama HP</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="App.closeModal('iosInstallModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div id="pwaDirectReadyBox" style="display:none; margin-bottom:14px; padding:12px; border-radius:12px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); text-align:center;">
+          <div style="font-size:0.82rem; font-weight:700; color:#4ade80; margin-bottom:8px;">
+            <i class="fa-solid fa-bolt"></i> Browser Anda Mendukung Install Instan 1 Klik!
+          </div>
+          <button type="button" class="btn btn-wa" style="width:100%;" onclick="App.triggerNativePWAInstall()">
+            <i class="fa-solid fa-download"></i> Pasang Aplikasi Sekarang
+          </button>
+        </div>
+
+        <div class="tab-bar" style="margin-top:0; margin-bottom:14px;">
+          <button type="button" class="tab-btn active" id="pwaTabAndroidBtn" onclick="App.switchPwaGuideTab('android')">
+            <i class="fa-brands fa-android"></i> HP Android
+          </button>
+          <button type="button" class="tab-btn" id="pwaTabIosBtn" onclick="App.switchPwaGuideTab('ios')">
+            <i class="fa-brands fa-apple"></i> iPhone / iPad (Safari)
+          </button>
+        </div>
+
+        <!-- Panduan Android -->
+        <div id="pwaGuideAndroid">
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+            Jika jendela install otomatis belum muncul (misal memakai browser bawaan HP atau dibuka dari WhatsApp), ikuti 3 langkah mudah ini:
+          </p>
+          <div class="ios-steps">
+            <div class="ios-step-row">
+              <span class="step-num">1</span>
+              <span>Jika dibuka dari <strong>WhatsApp</strong>, tekan ikon titik tiga <strong>⋮</strong> di pojok kanan atas lalu pilih <strong>Buka di Chrome</strong> terlebih dahulu.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">2</span>
+              <span>Di Chrome / Browser HP, tekan ikon menu <strong>⋮</strong> (pojok kanan atas) atau ikon garis tiga <strong>≡</strong> (pojok bawah).</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">3</span>
+              <span>Pilih <strong>Tambahkan ke Layar Utama (Add to Home screen)</strong> atau <strong>Install Aplikasi</strong> → tekan <strong>Install / Tambah</strong>. Ikon Ayam JOSJIS langsung tersimpan di HP Anda!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panduan iPhone / iPad -->
+        <div id="pwaGuideIos" style="display:none;">
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+            Safari di iPhone/iPad mendukung instalasi aplikasi langsung tanpa App Store. Ikuti 3 langkah singkat berikut:
+          </p>
+          <div class="ios-steps">
+            <div class="ios-step-row">
+              <span class="step-num">1</span>
+              <span>Pastikan link website dibuka menggunakan browser <strong>Safari</strong>.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">2</span>
+              <span>Tekan ikon <strong>Bagikan (Share)</strong> <i class="fa-solid fa-arrow-up-from-bracket" style="color:var(--accent-blue);"></i> di bagian bawah layar Safari, lalu geser ke bawah dan pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong> <i class="fa-regular fa-square-plus" style="color:var(--accent-gold);"></i>.</span>
+            </div>
+            <div class="ios-step-row">
+              <span class="step-num">3</span>
+              <span>Tekan <strong>Tambah (Add)</strong> di pojok kanan atas. Ikon aplikasi langsung muncul di layar utama iPhone Anda.</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-gold" style="width:100%; margin-top:16px;" onclick="App.closeModal('iosInstallModal')">
+          Mengerti &amp; Lanjut Belanja
+        </button>
+      </div>
+    </div>
   </div>
 
   <script src="js/data.js"></script>

@@ -26,6 +26,13 @@ const DEFAULT_STORE = {
   geminiApiKey: "",
   mapsEmbed: "https://www.google.com/maps?q=Ngagelrejo+Gg.+XVI+No.121+Wonokromo+Surabaya+60245&output=embed",
   phoneOnly: false,
+  posterTheme: "dark",
+  biometricEnabled: true,
+  biometricDevices: [],
+  adminUsername: "Suyadi",
+  adminPasswordHash: "",
+  adminPasswordSalt: "",
+  adminCredUpdatedAt: "",
   mapsLink: "https://maps.google.com/?q=Ngagelrejo+Gg.+XVI+No.121+Wonokromo+Surabaya+60245"
 };
 
@@ -54,6 +61,7 @@ const DEFAULT_STORE_MBAH = {
   heroImage: "images/hero-ayam.jpg",
   geminiApiKey: "",
   mapsEmbed: "https://www.google.com/maps?q=Gg.+XVI+No.97+Ngagelrejo+Wonokromo+Surabaya+60245&output=embed",
+  posterTheme: "dark",
   mapsLink: "https://maps.google.com/?q=Gg.+XVI+No.97+Ngagelrejo+Wonokromo+Surabaya+60245"
 };
 

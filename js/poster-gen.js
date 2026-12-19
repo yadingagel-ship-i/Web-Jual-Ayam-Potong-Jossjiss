@@ -92,12 +92,69 @@ const PricePosterEngine = {
     else drawNow();
   },
 
+  THEMES: {
+    dark: {
+      bgStart: "#14171f", bgEnd: "#0b0d12",
+      border: "rgba(245, 158, 11, 0.45)",
+      headStart: "#f59e0b", headEnd: "#ea580c", headText: "#111827",
+      colHead: "#9ca3af", divider: "rgba(255,255,255,0.12)",
+      rowEven: "rgba(255,255,255,0.035)",
+      name: "#f8fafc", sub: "#9ca3af", price: "#fbbf24",
+      availBg: "rgba(16,185,129,0.18)", availTxt: "#10b981",
+      emptyBg: "rgba(244,63,94,0.18)", emptyTxt: "#f43f5e",
+      footerBg: "rgba(34, 197, 94, 0.14)", footerStatus: "#4ade80", footerAddr: "#cbd5e1", footerNote: "#fcd34d"
+    },
+    light: {
+      bgStart: "#ffffff", bgEnd: "#f3f4f6",
+      border: "#e5e7eb",
+      headStart: "#f59e0b", headEnd: "#ea580c", headText: "#111827",
+      colHead: "#6b7280", divider: "#e5e7eb",
+      rowEven: "#f9fafb",
+      name: "#111827", sub: "#6b7280", price: "#b45309",
+      availBg: "rgba(16,185,129,0.15)", availTxt: "#047857",
+      emptyBg: "rgba(244,63,94,0.14)", emptyTxt: "#be123c",
+      footerBg: "#111827", footerStatus: "#ffffff", footerAddr: "#d1d5db", footerNote: "#fbbf24"
+    },
+    gold: {
+      bgStart: "#1c1509", bgEnd: "#0f1115",
+      border: "rgba(251, 191, 36, 0.62)",
+      headStart: "#fbbf24", headEnd: "#b45309", headText: "#111827",
+      colHead: "#d6c39c", divider: "rgba(251,191,36,0.22)",
+      rowEven: "rgba(251, 191, 36, 0.065)",
+      name: "#fef3c7", sub: "#d6c39c", price: "#fde047",
+      availBg: "rgba(16,185,129,0.2)", availTxt: "#34d399",
+      emptyBg: "rgba(244,63,94,0.2)", emptyTxt: "#fb7185",
+      footerBg: "rgba(245, 158, 11, 0.16)", footerStatus: "#fde047", footerAddr: "#e5d8b8", footerNote: "#fef08a"
+    },
+    emerald: {
+      bgStart: "#071c15", bgEnd: "#04100c",
+      border: "rgba(16, 185, 129, 0.58)",
+      headStart: "#10b981", headEnd: "#047857", headText: "#ffffff",
+      colHead: "#86efac", divider: "rgba(16,185,129,0.22)",
+      rowEven: "rgba(16, 185, 129, 0.085)",
+      name: "#ecfdf5", sub: "#94b8a8", price: "#fbbf24",
+      availBg: "rgba(34,197,94,0.24)", availTxt: "#4ade80",
+      emptyBg: "rgba(244,63,94,0.22)", emptyTxt: "#fb7185",
+      footerBg: "rgba(16, 185, 129, 0.18)", footerStatus: "#6ee7b7", footerAddr: "#d1fae5", footerNote: "#fde68a"
+    },
+    crimson: {
+      bgStart: "#220a0f", bgEnd: "#0f0507",
+      border: "rgba(244, 63, 94, 0.58)",
+      headStart: "#dc2626", headEnd: "#ea580c", headText: "#ffffff",
+      colHead: "#fda4af", divider: "rgba(244,63,94,0.24)",
+      rowEven: "rgba(244, 63, 94, 0.085)",
+      name: "#fff1f2", sub: "#d6a3ab", price: "#fde047",
+      availBg: "rgba(16,185,129,0.22)", availTxt: "#34d399",
+      emptyBg: "rgba(244,63,94,0.26)", emptyTxt: "#fda4af",
+      footerBg: "rgba(220, 38, 38, 0.18)", footerStatus: "#fde047", footerAddr: "#ffe4e6", footerNote: "#fed7aa"
+    }
+  },
+
   _drawDailyPoster(canvas) {
     const ctx = canvas.getContext("2d");
     const W = 900;
     const products = App.state.products;
-    const isLight = this.theme === "light";
-    const isGold = this.theme === "gold";
+    const pal = this.THEMES[this.theme] || this.THEMES.dark;
     const opStatus = App.getOperationalStatus();
 
     const phoneWithOwner = this.getFormattedPhone();
@@ -131,20 +188,12 @@ const PricePosterEngine = {
     canvas.height = H;
 
     const grad = ctx.createLinearGradient(0, 0, W, H);
-    if (isLight) {
-      grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(1, "#f3f4f6");
-    } else if (isGold) {
-      grad.addColorStop(0, "#1c1509");
-      grad.addColorStop(1, "#0f1115");
-    } else {
-      grad.addColorStop(0, "#14171f");
-      grad.addColorStop(1, "#0b0d12");
-    }
+    grad.addColorStop(0, pal.bgStart);
+    grad.addColorStop(1, pal.bgEnd);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = isLight ? "#e5e7eb" : "rgba(245, 158, 11, 0.45)";
+    ctx.strokeStyle = pal.border;
     ctx.lineWidth = 4;
     ctx.strokeRect(18, 18, W - 36, H - 36);
 
@@ -153,8 +202,8 @@ const PricePosterEngine = {
       headGrad.addColorStop(0, "#be123c");
       headGrad.addColorStop(1, "#881337");
     } else {
-      headGrad.addColorStop(0, "#f59e0b");
-      headGrad.addColorStop(1, "#ea580c");
+      headGrad.addColorStop(0, pal.headStart);
+      headGrad.addColorStop(1, pal.headEnd);
     }
     ctx.fillStyle = headGrad;
     this.roundRect(ctx, 42, 42, W - 84, 158, 20);
@@ -179,7 +228,7 @@ const PricePosterEngine = {
     const dateLabel = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const timeLabel = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB";
 
-    ctx.fillStyle = opStatus.code === "holiday" ? "#ffffff" : "#111827";
+    ctx.fillStyle = opStatus.code === "holiday" ? "#ffffff" : pal.headText;
     ctx.font = "800 18px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText(
       opStatus.code === "holiday"
@@ -195,7 +244,7 @@ const PricePosterEngine = {
     ctx.fillText(`Update: ${dateLabel} • ${timeLabel}`, textX, 174);
 
     const yHead = 248;
-    ctx.fillStyle = isLight ? "#6b7280" : "#9ca3af";
+    ctx.fillStyle = pal.colHead;
     ctx.font = "700 16px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("POTONGAN AYAM HOREN SEGAR (PER 1 KG)", 58, yHead);
     ctx.fillText("STATUS", 535, yHead);
@@ -203,7 +252,7 @@ const PricePosterEngine = {
     ctx.fillText("HARGA TERBARU / KG", W - 58, yHead);
     ctx.textAlign = "left";
 
-    ctx.strokeStyle = isLight ? "#e5e7eb" : "rgba(255,255,255,0.12)";
+    ctx.strokeStyle = pal.divider;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(48, yHead + 14);
@@ -212,36 +261,33 @@ const PricePosterEngine = {
 
     let y = 278;
     products.forEach((p, idx) => {
-      const rowBg = idx % 2 === 0
-        ? (isLight ? "#f9fafb" : "rgba(255,255,255,0.035)")
-        : "transparent";
-      if (rowBg !== "transparent") {
-        ctx.fillStyle = rowBg;
+      if (idx % 2 === 0) {
+        ctx.fillStyle = pal.rowEven;
         this.roundRect(ctx, 44, y - 6, W - 88, 56, 10);
         ctx.fill();
       }
 
-      ctx.fillStyle = isLight ? "#111827" : "#f8fafc";
+      ctx.fillStyle = pal.name;
       ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
       ctx.fillText(`${idx + 1}. ${p.name}`, 60, y + 22);
 
-      ctx.fillStyle = isLight ? "#6b7280" : "#9ca3af";
+      ctx.fillStyle = pal.sub;
       ctx.font = "600 13px 'JetBrains Mono', monospace";
       const cleanCat = String(p.category || "").replace(/\s*&\s*Pelengkap/gi, "").trim();
       ctx.fillText(`${p.code} • ${cleanCat}`, 84, y + 42);
 
       const isAvail = App.isProductAvailableNow(p);
-      ctx.fillStyle = isAvail ? "rgba(16,185,129,0.18)" : "rgba(244,63,94,0.18)";
+      ctx.fillStyle = isAvail ? pal.availBg : pal.emptyBg;
       this.roundRect(ctx, 515, y + 7, 120, 30, 15);
       ctx.fill();
 
-      ctx.fillStyle = isAvail ? "#10b981" : "#f43f5e";
+      ctx.fillStyle = isAvail ? pal.availTxt : pal.emptyTxt;
       ctx.font = "700 14px 'JetBrains Mono', monospace";
       ctx.textAlign = "center";
       ctx.fillText(isAvail ? "TERSEDIA" : "HABIS", 575, y + 27);
 
       ctx.textAlign = "right";
-      ctx.fillStyle = isLight ? "#b45309" : "#fbbf24";
+      ctx.fillStyle = pal.price;
       ctx.font = "800 24px 'JetBrains Mono', monospace";
       ctx.fillText(this.formatRp(p.price), W - 60, y + 33);
 
@@ -249,12 +295,12 @@ const PricePosterEngine = {
       y += 68;
     });
 
-    ctx.fillStyle = isLight ? "#111827" : "rgba(34, 197, 94, 0.14)";
+    ctx.fillStyle = pal.footerBg;
     this.roundRect(ctx, 42, fy, W - 84, footerH, 14);
     ctx.fill();
 
     let curY = fy + 32;
-    ctx.fillStyle = isLight ? "#ffffff" : "#4ade80";
+    ctx.fillStyle = pal.footerStatus;
     ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
     statusLines.forEach(line => {
       ctx.fillText(line, 66, curY);
@@ -262,7 +308,7 @@ const PricePosterEngine = {
     });
 
     curY += 4;
-    ctx.fillStyle = isLight ? "#d1d5db" : "#cbd5e1";
+    ctx.fillStyle = pal.footerAddr;
     ctx.font = "500 13.5px 'Plus Jakarta Sans', sans-serif";
     addrLines.forEach(line => {
       ctx.fillText(line, 66, curY);
@@ -270,7 +316,7 @@ const PricePosterEngine = {
     });
 
     curY += 5;
-    ctx.fillStyle = isLight ? "#fbbf24" : "#fcd34d";
+    ctx.fillStyle = pal.footerNote;
     ctx.font = "italic 600 12.5px 'Plus Jakarta Sans', sans-serif";
     noteLines.forEach(line => {
       ctx.fillText(line, 66, curY);
@@ -311,20 +357,19 @@ const PricePosterEngine = {
   },
 
   async sharePosterToWhatsApp(canvasId = "homePricePosterCanvas") {
-    if (canvasId === "homePricePosterCanvas" && App.isPurchaseBlocked()) { App.notifyMaintenanceBlocked(); return; }
+    if (canvasId === "homePricePosterCanvas" && App.isContactBlocked()) { App.notifyContactBlocked(); return; }
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     this._drawDailyPoster(canvas);
-    const waText = App.buildDailyPriceListText();
 
+    const slug = (typeof App.isPhoneOnlyBranch === "function" && App.isPhoneOnlyBranch()) ? "BuImam" : "JOSJIS";
     try {
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
       const today = new Date().toISOString().slice(0, 10);
-      const file = new File([blob], `Harga_AyamPotong_JOSJIS_${today}.png`, { type: "image/png" });
+      const file = new File([blob], `Harga_AyamPotong_${slug}_${today}.png`, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: `Daftar Harga Terbaru - ${App.state.store.name}`,
-          text: waText,
+          title: `Poster Harga Terbaru - ${App.state.store.name}`,
           files: [file]
         });
         return;
@@ -333,10 +378,10 @@ const PricePosterEngine = {
 
     this.downloadPoster(canvasId);
     setTimeout(() => {
-      const url = `https://wa.me/${App.state.store.waNumber}?text=${encodeURIComponent(waText)}`;
+      const url = `https://wa.me/${App.state.store.waNumber}`;
       window.open(url, "_blank");
     }, 450);
-    App.showToast("Gambar PNG terunduh dan WhatsApp terbuka dengan daftar harga terbaru.", "info");
+    App.showToast("Poster Harga PNG terunduh. Silakan lampirkan gambar poster langsung di WhatsApp.", "info");
   },
 
   async shareSingleProductCardToWA(productId) {
@@ -413,7 +458,7 @@ const PricePosterEngine = {
     a.download = `Harga_${p.code}_JOSJIS.png`;
     a.href = c.toDataURL("image/png");
     a.click();
-    setTimeout(() => window.open(`https://wa.me/${App.state.store.waNumber}?text=${encodeURIComponent(msg)}`, "_blank"), 400);
+    setTimeout(() => App.openCleanWhatsApp(App.state.store.waNumber, msg), 400);
     App.showToast(`Kartu Gambar Harga ${p.name} diunduh dan WhatsApp terbuka.`, "info");
   }
 };

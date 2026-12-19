@@ -18,7 +18,7 @@ const FiqBotAI = {
     div.className = `msg-bubble ${sender}`;
     div.textContent = text;
 
-    if (withWAButton && !App.isPurchaseBlocked()) {
+    if (withWAButton && !App.isContactBlocked()) {
       const wrap = document.createElement("div");
       wrap.style.marginTop = "8px";
       const btn = document.createElement("button");
@@ -103,6 +103,14 @@ const FiqBotAI = {
     if (App.isMaintenanceActive()) {
       return {
         text: `🛠️ Pemberitahuan: Website ${App.state.store.name} saat ini sedang dalam perbaikan (Maintenance).\n${App.state.store.maintenanceMessage}\nEstimasi: ${App.state.store.maintenanceEstimate || 'Segera kembali normal'}.\n\nPemesanan sementara dinonaktifkan sampai perbaikan selesai.`,
+        showWA: false
+      };
+    }
+
+    if (App.isStoreClosedNow()) {
+      const statusLabel = op.code === "holiday" ? "TUTUP LIBUR" : "TUTUP";
+      return {
+        text: `🌙 Mohon maaf, ${App.state.store.name} saat ini sedang ${statusLabel} (waktu istirahat penjual).\nLayanan Chat WA & Telepon sementara dinonaktifkan agar tidak mengganggu waktu istirahat penjual.\n\n⏰ Jam Buka: ${App.state.store.hours}\nSilakan hubungi kembali saat lapak sudah buka. Terima kasih.`,
         showWA: false
       };
     }
